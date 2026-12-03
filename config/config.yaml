@@ -1,0 +1,138 @@
+# Configuración del Sistema de Auditoría Fiscal
+# Ayuntamiento de Alcorcón - Configuración de ejemplo
+# Adaptar a cualquier otro ayuntamiento modificando los valores
+
+organo_contratacion:
+  nombre: "Ayuntamiento de Alcorcón"
+  # CIFs del Ayuntamiento y sus empresas públicas a auditar
+  cifs:
+    - "P2800700C"   # Ayuntamiento de Alcorcón
+    - "A81883316"   # ESMASA
+    - "P2800060B"   # IMEPE
+    - "A80453863"   # EMGIASA
+
+
+# Referencia general LCSP para contratos menores. Aplicación configurada desde
+# el 2020-02-06; base: valor estimado sin IVA. No es una conclusión jurídica.
+umbral_legal:
+  lcsp:
+    vigente_desde: "2020-02-06"
+    base_importe: "valor_estimado_sin_iva"
+    suministros_servicios_eur: 15000.00
+    obras_eur: 40000.00
+
+# Parámetros de indicadores heurísticos, expresados en euros, días o proporciones.
+# No constituyen límites legales ni prueban fraccionamiento o irregularidades.
+indicadores_heuristicos:
+  importes:
+    # Inicio del intervalo dinámico [porcentaje * umbral, umbral), solo repeticiones.
+    proximidad_porcentaje: 0.95
+    repeticiones_minimas: 2
+  # Configuración aplicada exclusivamente a las reglas de contratos menores.
+  # Las bandas y acumulaciones son heurísticas, no límites legales aprobados.
+  limites_contratos_menores:
+    bandas_proximidad:
+      suministros_servicios:
+        desde_eur: 14000.00
+        hasta_eur: 14999.99
+      obras:
+        desde_eur: 38000.00
+        hasta_eur: 39999.99
+    acumulado_anual:
+      suministros_servicios_eur: 15000.00
+      obras_eur: 40000.00
+  # Referencias heurísticas independientes para acumulaciones de otros
+  # procedimientos; no determinan el procedimiento legal aplicable.
+  acumulados_otros_procedimientos:
+    suministros_servicios_eur: 15000.00
+    obras_eur: 40000.00
+  fraccionamiento:
+    dias_ventana: 90
+    similitud_objeto_minima: 0.6
+    prefijo_cpv: 4
+  concentracion:
+    proporcion_minima: 0.5
+    adjudicaciones_minimas: 3
+    max_licitadores: 1
+
+# Rutas de archivos
+rutas:
+  xml_entrada: "./data/contratos_ejemplo.xml"
+  reportes_salida: "./reports"
+  formato_reporte: "csv"   # csv, json, html
+
+# Configuración de procesamiento XML
+procesamiento:
+  # Codificación del XML (CODICE PLACSP usa UTF-8)
+  encoding: "utf-8"
+  # Tamaño de buffer para streaming
+  buffer_size: 8192
+  # NAMESPACE del estándar CODICE PLACSP
+  namespace_codice: "http://www.espirs.es/schemata/CODICE/espirs/CODICETypes"
+  namespace_cbc: "http://www.espirs.es/schemata/CODICE/espirs/CBCTypes"
+
+# Parámetros de descarga de ficheros PLACSP
+descarga:
+  # Número máximo de intentos por fichero (incluyendo el primero)
+  max_reintentos: 3
+  # Segundos de espera antes del primer reintento
+  delay_inicial_seg: 2.0
+  # Multiplicador del delay en cada reintento (backoff exponencial)
+  factor_backoff: 2.0
+  # Timeout por lectura de socket (segundos)
+  timeout_seg: 60
+  # Activar modo incremental (salta meses cuyo ZIP y manifest no han cambiado)
+  modo_incremental: true
+  # Directorio de caché persistente para contratos extraídos
+  cache_persistente: "./data/cache_contratos"
+
+# Fuentes externas opcionales. Añadir o comentar según disponibilidad.
+fuentes_externas:
+  ted:
+    # Ruta a un XML/feed TED local o URL
+    ruta: ""  # desactivado (TED se mantiene desactivado)
+
+  datos_gob:
+    # Plantilla URL del dataset de licitaciones por año. Reemplaza [ANO] por el año deseado.
+    ruta_csv_template: "https://datos.gob.es/catalogo/a12002994-licitaciones-perfiles-comprador-plataforma-contratacion-sector-publico-ano-[ANO].csv"
+    ruta_jsonld: "https://datos.gob.es/es/catalogo/e05061201-plataforma-de-contratacion-del-sector-publico.jsonld"
+    # Año por defecto a descargar si se usa la plantilla
+    ano: 2025
+    # Ruta local donde guardar la copia descargada (usa [ANO] si quieres mantener versiones por año)
+    ruta_local_template: "./data/datos_gob_[ANO].csv"
+
+  perfil:
+    # URL base de la PLACSP / Perfil del Contratante
+    url: "https://contrataciondelestado.es/wps/portal/plataformaDATOS"
+    # Selector CSS para las filas de la tabla de adjudicaciones (opcional)
+    selector: "table.adjudicaciones tr"
+    # Plantilla para descargar XML de PLACSP por ID de licitación
+    placsp_xml_by_id: "https://contrataciondelestado.es/wps/poc?uri=dee:licitacion:[ID_LICITACION]"
+
+  portales_api:
+    # Lista de endpoints configurables (ejemplo para Gobierto)
+    urls:
+      - url: "https://contratos.gobierto.es/api/"
+        headers: {}
+    # Plantillas Gobierto para extracción directa
+    gobierto_contract_template: "https://contratos.gobierto.es/contratos/[ID_DEL_CONTRATO].json"
+    gobierto_adjudicatario_template: "https://contratos.gobierto.es/adjudicatarios/[NOMBRE-EMPRESA].json"
+
+  boe:
+    # URL del BOE o boletín autonómico (HTML) y selector de anuncios
+    url: "https://www.boe.es/diario_boe/xml.php"
+    selector: "div.anuncio"
+
+  agregadores:
+    # Lista de fuentes a agregar (tipo: ted | datos_gob)
+    # Ejemplo de configuración para un agregador que combine un CSV de datos.gob.es
+    # y, si se activa TED, un feed XML de TED.
+    # Estos deben ser URLs de descarga directa, o rutas a ficheros locales.
+    - tipo: "datos_gob"
+      ruta: "" # Sustituir por URL directa de descarga CSV/JSON de un dataset
+    - tipo: "ted"
+      ruta: "" # Sustituir por URL de un feed XML de TED, si se desea activar TED
+
+  ocr:
+    # Ruta a PDF escaneado para OCR (placeholder)
+    ruta: "" # Sustituir por la ruta a un PDF local si se desea usar OCR

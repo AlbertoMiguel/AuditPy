@@ -1,0 +1,32 @@
+[
+  {
+    "caso": "obras",
+    "cpv": ["45200000"],
+    "categoria": "obras",
+    "metodo": "CPV.division"
+  },
+  {
+    "caso": "suministros",
+    "cpv": ["30100000"],
+    "categoria": "suministros",
+    "metodo": "CPV.division"
+  },
+  {
+    "caso": "servicios",
+    "cpv": ["71200000"],
+    "categoria": "servicios",
+    "metodo": "CPV.division"
+  },
+  {
+    "caso": "mixto",
+    "cpv": ["45200000", "71200000"],
+    "categoria": "desconocido",
+    "metodo": "CPV.division_conflict"
+  },
+  {
+    "caso": "no_clasificable",
+    "cpv": ["99900000"],
+    "categoria": "desconocido",
+    "metodo": "CPV.division_unmapped"
+  }
+]

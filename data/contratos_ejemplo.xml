@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<es:CLF xmlns:es="http://www.espirs.es/schemata/CODICE/espirs/CODICETypes"
+        xmlns:cbc="http://www.espirs.es/schemata/CODICE/espirs/CBCTypes"
+        xmlns:cac="http://www.espirs.es/schemata/CODICE/espirs/CACTypes">
+  <es:ContractDocument>
+    <cbc:ID>CON-2024-001</cbc:ID>
+    <cbc:CompanyID>P2800700C</cbc:CompanyID>
+    <cbc:TotalAmount>14500.00</cbc:TotalAmount>
+    <cbc:IssueDate>2024-01-15</cbc:IssueDate>
+    <cbc:TypeCode>2</cbc:TypeCode>
+    <cbc:ProcedureCode>6</cbc:ProcedureCode>
+    <cbc:ContractDocumentDescription>Contratacion de servicios de limpieza</cbc:ContractDocumentDescription>
+    <cac:ClassificationCode schemeID="CPV">50200000</cac:ClassificationCode>
+  </es:ContractDocument>
+
+  <es:ContractDocument>
+    <cbc:ID>CON-2024-002</cbc:ID>
+    <cbc:CompanyID>P2800700C</cbc:CompanyID>
+    <cbc:TotalAmount>12300.00</cbc:TotalAmount>
+    <cbc:IssueDate>2024-02-20</cbc:IssueDate>
+    <cbc:TypeCode>2</cbc:TypeCode>
+    <cbc:ProcedureCode>6</cbc:ProcedureCode>
+    <cbc:ContractDocumentDescription>Limpieza y mantenimiento de edificios</cbc:ContractDocumentDescription>
+    <cac:ClassificationCode schemeID="CPV">50200000</cac:ClassificationCode>
+  </es:ContractDocument>
+
+  <es:ContractDocument>
+    <cbc:ID>CON-2024-003</cbc:ID>
+    <cbc:CompanyID>A81883316</cbc:CompanyID>
+    <cbc:TotalAmount>38500.00</cbc:TotalAmount>
+    <cbc:IssueDate>2024-03-10</cbc:IssueDate>
+    <cbc:TypeCode>3</cbc:TypeCode>
+    <cbc:ProcedureCode>6</cbc:ProcedureCode>
+    <cbc:ContractDocumentDescription>Obra de rehabilitacion de fachada</cbc:ContractDocumentDescription>
+    <cac:ClassificationCode schemeID="CPV">45200000</cac:ClassificationCode>
+  </es:ContractDocument>
+
+  <es:ContractDocument>
+    <cbc:ID>CON-2024-004</cbc:ID>
+    <cbc:CompanyID>P2800060B</cbc:CompanyID>
+    <cbc:TotalAmount>14200.00</cbc:TotalAmount>
+    <cbc:IssueDate>2024-06-01</cbc:IssueDate>
+    <cbc:TypeCode>2</cbc:TypeCode>
+    <cbc:ProcedureCode>6</cbc:ProcedureCode>
+    <cbc:ContractDocumentDescription>Servicio de jardineria y paisajismo</cbc:ContractDocumentDescription>
+    <cac:ClassificationCode schemeID="CPV">52340000</cac:ClassificationCode>
+  </es:ContractDocument>
+
+  <es:ContractDocument>
+    <cbc:ID>CON-2024-005</cbc:ID>
+    <cbc:CompanyID>A81883316</cbc:CompanyID>
+    <cbc:TotalAmount>39000.00</cbc:TotalAmount>
+    <cbc:IssueDate>2024-07-15</cbc:IssueDate>
+    <cbc:TypeCode>1</cbc:TypeCode>
+    <cbc:ProcedureCode>6</cbc:ProcedureCode>
+    <cbc:ContractDocumentDescription>Suministro de material electrico</cbc:ContractDocumentDescription>
+    <cac:ClassificationCode schemeID="CPV">31400000</cac:ClassificationCode>
+  </es:ContractDocument>
+
+  <es:ContractDocument>
+    <cbc:ID>CON-2024-006</cbc:ID>
+    <cbc:CompanyID>P2800700C</cbc:CompanyID>
+    <cbc:TotalAmount>15000.00</cbc:TotalAmount>
+    <cbc:IssueDate>2024-09-01</cbc:IssueDate>
+    <cbc:TypeCode>2</cbc:TypeCode>
+    <cbc:ProcedureCode>6</cbc:ProcedureCode>
+    <cbc:ContractDocumentDescription>Servicio de vigilancia y seguridad</cbc:ContractDocumentDescription>
+    <cac:ClassificationCode schemeID="CPV">52510000</cac:ClassificationCode>
+  </es:ContractDocument>
+</es:CLF>

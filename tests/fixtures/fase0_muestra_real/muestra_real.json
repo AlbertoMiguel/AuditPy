@@ -1,0 +1,71 @@
+{
+  "periodo": "2025",
+  "criterio_periodo": "anio de la fecha de adjudicacion",
+  "procedimiento_menor": "ProcedureCode=6",
+  "importe_analizado": "TaxExclusiveAmount neto sin IVA",
+  "casos": [
+    {
+      "id": "01_winner_neto_bruto",
+      "escenario": "adjudicacion con WinningParty",
+      "fixture": "01_winner_neto_bruto.atom",
+      "expediente": "858/2024",
+      "nodo_fuente": "cac:TenderResult/cac:WinningParty; cac:AwardedTenderedProject/cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount",
+      "resultado_esperado": "incluir con importe adjudicado neto 84305.31 EUR y bruto 92735.84 EUR",
+      "motivo": "TenderResult adjudicado con ganador identificable y importe neto EUR"
+    },
+    {
+      "id": "02_varios_tender_result",
+      "escenario": "varios TenderResult",
+      "fixture": "02_varios_tender_result.atom",
+      "expediente": "1130/2024",
+      "nodo_fuente": "cac:TenderResult",
+      "resultado_esperado": "conservar los tres TenderResult sin confirmar adjudicacion juridica",
+      "motivo": "el fixture contiene tres resultados reales y permite verificar el alcance multiresultado"
+    },
+    {
+      "id": "03_sin_adjudicacion",
+      "escenario": "contrato sin adjudicacion",
+      "fixture": "03_sin_adjudicacion.atom",
+      "expediente": "859/2024",
+      "nodo_fuente": "entry sin cac:TenderResult",
+      "resultado_esperado": "excluir",
+      "motivo": "no existe TenderResult"
+    },
+    {
+      "id": "04_sin_winner",
+      "escenario": "TenderResult sin adjudicatario ganador",
+      "fixture": "04_sin_winner.atom",
+      "expediente": "TSA0079121",
+      "nodo_fuente": "cac:TenderResult/cac:WinningParty",
+      "resultado_esperado": "excluir",
+      "motivo": "TenderResult no adjudicado o sin WinningParty"
+    },
+    {
+      "id": "05_adjudicatario_extranjero",
+      "escenario": "adjudicatario extranjero o sin NIF espanol valido",
+      "fixture": "05_adjudicatario_extranjero.atom",
+      "expediente": "SOLPED11264",
+      "nodo_fuente": "cac:WinningParty/cac:PartyIdentification/cbc:ID",
+      "resultado_esperado": "conservar con CIF vacio y trazabilidad; no validar como CIF espanol",
+      "motivo": "WinningParty usa identificador extranjero CHE105.759.995"
+    },
+    {
+      "id": "06_suministro_neto_bruto",
+      "escenario": "importes neto y bruto",
+      "fixture": "06_suministro_neto_bruto.atom",
+      "expediente": "4.23/27510.0147",
+      "nodo_fuente": "cac:AwardedTenderedProject/cac:LegalMonetaryTotal",
+      "resultado_esperado": "incluir con importe neto 317400 EUR y bruto 384054 EUR",
+      "motivo": "TaxExclusiveAmount y PayableAmount provienen del proyecto adjudicado"
+    },
+    {
+      "id": "07_anuncio_modificado_republicado",
+      "escenario": "anuncio modificado o republicado",
+      "fixture": "07_anuncio_modificado_republicado.atom",
+      "expediente": "EXP.24.0744.PC.SU",
+      "nodo_fuente": "Atom entry/updated; entry/id; cbc:ContractFolderID",
+      "resultado_esperado": "conservar dos versiones reales y comprobar que el parser mantiene la trazabilidad",
+      "motivo": "el mismo expediente aparece en dos feeds reales con distinta fecha de actualizacion"
+    }
+  ]
+}

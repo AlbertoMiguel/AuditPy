@@ -1,0 +1,120 @@
+import csv
+import sys
+import types
+
+from src.infrastructure.repositories.contrato_memory_repository import ContratoMemoryRepository
+from src.main import main
+
+
+class EmptyConfig:
+    def __init__(self, report_dir):
+        self.report_dir = report_dir
+
+    def obtener_encoding(self):
+        return "utf-8"
+
+    def obtener_umbrales(self):
+        return {
+            "servicios": {
+                "limite_inferior": 14000,
+                "limite_superior": 14999.99,
+                "acumulado_anual": 15000,
+            },
+            "obras": {
+                "limite_inferior": 38000,
+                "limite_superior": 39999.99,
+                "acumulado_anual": 40000,
+            },
+        }
+
+    def obtener_dias_ventana(self):
+        return 90
+
+    def obtener_indicadores_riesgo(self):
+        return {
+            "umbral_legal": {
+                "lcsp": {
+                    "vigente_desde": "2020-02-06",
+                    "base_importe": "valor_estimado_sin_iva",
+                    "suministros_servicios_eur": 15000,
+                    "obras_eur": 40000,
+                },
+            },
+            "indicadores_heuristicos": {
+                "importes": {
+                    "proximidad_porcentaje": 0.95,
+                    "repeticiones_minimas": 2,
+                },
+                "acumulado_anual": {
+                    "suministros_servicios_eur": 15000,
+                    "obras_eur": 40000,
+                },
+                "fraccionamiento": {
+                    "dias_ventana": 90,
+                    "similitud_objeto_minima": 0.6,
+                    "prefijo_cpv": 4,
+                },
+                "concentracion": {
+                    "proporcion_minima": 0.5,
+                    "adjudicaciones_minimas": 3,
+                    "max_licitadores": 1,
+                },
+            },
+        }
+
+    def obtener_ruta_reportes(self):
+        return str(self.report_dir)
+
+    def obtener_ruta_xml(self):
+        return "unused.xml"
+
+    def obtener_fuentes_externas(self):
+        return {}
+
+
+def test_main_emits_empty_reports_when_year_has_no_eligible_contracts(
+    tmp_path,
+    monkeypatch,
+):
+    import src.main as main_module
+
+    config = EmptyConfig(tmp_path)
+    monkeypatch.setattr(main_module, "ConfiguracionImpl", lambda _path: config)
+
+    repo = ContratoMemoryRepository()
+    placsp_module = types.ModuleType("scripts.download_and_filter_placsp")
+    placsp_module.run_year = lambda year, config_path: types.SimpleNamespace(
+        repositorio=repo,
+        errores=[],
+        resumen_path=tmp_path / f"resumen_auditoria_{year}.json",
+    )
+    placsp_module.export_auditoria = lambda _repo, _config, name: tmp_path / name
+    monkeypatch.setitem(sys.modules, "scripts.download_and_filter_placsp", placsp_module)
+    monkeypatch.setattr(sys, "argv", ["auditpy", "--placsp-year", "2025"])
+
+    assert main() == 0
+
+    for filename in ("alertas.csv", "alertas_2025.csv"):
+        with (tmp_path / filename).open(encoding="utf-8-sig", newline="") as file:
+            rows = list(csv.reader(file))
+        assert len(rows) == 1
+        assert rows[0][0] == "Tipo Regla"
+
+    with (tmp_path / "indicadores_riesgo_2025.csv").open(
+        encoding="utf-8-sig",
+        newline="",
+    ) as file:
+        rows = list(csv.DictReader(file))
+    assert any(row["Regla"] == "pagos_ejecucion" and row["Estado"] == "NO_EVALUABLE" for row in rows)
+
+    for filename, csv_filename in (
+        ("visor_revision_2025.html", "indicadores_riesgo_2025.csv"),
+        ("visor_revision.html", "indicadores_riesgo.csv"),
+    ):
+        html = (tmp_path / filename).read_text(encoding="utf-8")
+        assert "Indicios" in html
+        assert "Resultados sin hallazgos" in html
+        assert "No evaluables" in html
+        assert "Expedientes incompletos" in html
+        assert 'data-tab-category="EXPEDIENTE_INCOMPLETO"' in html
+        assert f'href="{csv_filename}"' in html
