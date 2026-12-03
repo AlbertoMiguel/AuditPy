@@ -1,0 +1,207 @@
+# Plan de actuación: arquitectura hexagonal, DDD y tests
+
+## Objetivo
+
+Completar progresivamente la organización de AuditPy para que el código y los
+tests reflejen los límites de dominio, aplicación, infraestructura e integración,
+sin cambiar el comportamiento funcional ni hacer una reescritura global.
+
+## Estado de partida
+
+- La aplicación está bajo `src/domain`, `src/application` y
+  `src/infrastructure`.
+- Los tests ya están parcialmente organizados en `tests/domain`,
+  `tests/infrastructure` y `tests/integration`.
+- Algunos tests siguen en `tests/` porque construyen rutas a partir de
+  `__file__`.
+- La suite verificada en el estado actual es `python -m pytest -q`: **139
+  tests pasan**.
+- `src/domain/entities` no contiene entidades de negocio.
+- `ContratoDTO` está definido en `src/application/ports/contrato_repository.py`
+  y reúne datos usados en varias capas.
+- `src/domain/valueobjects/cif.py` importa una utilidad desde `src/utils`.
+- `src/main.py` compone dependencias y también gestiona opciones y flujo de
+  ejecución; `scripts/download_and_filter_placsp.py` contiene parte del proceso
+  PLACSP.
+- `README.md` y `ESTRUCTURA_COMPLETA.md` describen elementos que no coinciden
+  completamente con el código actual.
+- `requirements.txt` declara pytest dos veces.
+
+## Reglas para ejecutar el plan
+
+- [ ] Completar una fase y ejecutar sus checks antes de empezar la siguiente.
+- [ ] Mantener el comportamiento público de CLI, informes y formatos de salida,
+  salvo que un cambio se acuerde explícitamente.
+- [ ] Añadir o adaptar tests para cada cambio de comportamiento interno que
+  pueda afectar resultados, límites entre capas o rutas de ejecución.
+- [ ] No mover tests o fixtures hasta comprobar que sus rutas no dependen de la
+  ubicación actual del fichero.
+- [ ] No eliminar compatibilidad ni DTOs antiguos hasta migrar y verificar
+  todos sus consumidores.
+- [ ] Mantener los cambios acotados; no introducir frameworks, capas o
+  dependencias sin una necesidad demostrada.
+
+## Fase 1 — Estabilizar el descubrimiento y las rutas de tests
+
+**Objetivo:** permitir que los tests se organicen en subdirectorios sin depender
+de su ubicación o del directorio desde el que se ejecuta pytest.
+
+- [ ] Revisar los tests que usan `Path(__file__)`, `sys.path`, rutas relativas
+  al directorio actual o recursos del repositorio.
+- [ ] Elegir una única estrategia para resolver la raíz del proyecto y los
+  fixtures compartidos. Preferir helpers/fixtures de pytest antes que repetir
+  cálculos de rutas en cada test.
+- [ ] Comprobar la configuración de `pytest.ini`; conservar el descubrimiento
+  recursivo de `test_*.py` bajo `tests/`.
+- [ ] Verificar por separado que las rutas a `config/`, `data/` y fixtures
+  sigan apuntando a los mismos recursos.
+- [ ] Ejecutar tanto la suite completa como tests individuales desde la raíz
+  del repositorio.
+- [ ] Confirmar que los tests no dependen accidentalmente del orden de
+  ejecución.
+
+**Criterios de aceptación**
+
+- `python -m pytest -q` descubre y ejecuta todos los tests esperados.
+- Los tests que leen datos del proyecto funcionan sin importar su nueva
+  ubicación dentro de `tests/`.
+- No se cambia el contenido de fixtures ni los resultados esperados como
+  efecto de la reorganización.
+
+## Fase 2 — Completar la estructura de tests por capa
+
+**Objetivo:** que la ubicación de cada test indique qué límite o comportamiento
+verifica.
+
+Estructura objetivo, ajustable si el contenido real de los tests lo justifica:
+
+```text
+tests/
+├── domain/
+│   ├── entities/
+│   ├── specifications/
+│   └── valueobjects/
+├── application/
+│   └── usecases/
+├── infrastructure/
+│   ├── adapters/
+│   └── repositories/
+├── integration/
+└── fixtures/
+```
+
+- [ ] Clasificar cada test según la unidad que verifica, no únicamente por los
+  imports que contiene.
+- [ ] Mover tests de reglas y value objects a `domain/`.
+- [ ] Mover tests de casos de uso a `application/usecases/`.
+- [ ] Mover tests de parsers y configuración concreta a
+  `infrastructure/adapters/`.
+- [ ] Mover tests de repositorios y exportadores a
+  `infrastructure/repositories/`.
+- [ ] Mantener en `integration/` los tests que ejercitan varias capas o un flujo
+  completo.
+- [ ] Situar fixtures junto al ámbito que los usa o en `tests/fixtures/` si son
+  compartidos; ajustar sus referencias como parte del mismo cambio.
+- [ ] Revisar `test_parser.py` y `test_parser2.py` de la raíz: no están bajo el
+  `testpaths` actual y parecen scripts exploratorios. Decidir explícitamente si
+  se conservan como scripts, se renombran o se convierten en tests reales; no
+  tratarlos como tests ejecutados sin verificarlo.
+
+**Criterios de aceptación**
+
+- Los tests están en carpetas coherentes con su propósito.
+- No quedan rutas relativas rotas ni tests omitidos involuntariamente.
+- `python -m pytest -q` mantiene cobertura de todos los tests anteriores.
+
+## Fase 3 — Definir y proteger los límites de arquitectura
+
+**Objetivo:** reducir el acoplamiento entre el dominio, los DTOs de aplicación
+y los mecanismos de infraestructura.
+
+- [ ] Documentar el modelo conceptual de contrato: identidad, atributos
+  esenciales, reglas e invariantes que pertenecen al dominio.
+- [ ] Decidir qué conceptos necesitan entidad o value object y cuáles son solo
+  datos de transporte; no convertir automáticamente cada campo del DTO en un
+  objeto de dominio.
+- [ ] Diseñar un tipo de dominio explícito para los datos que realmente
+  participan en las reglas, y definir el mapeo desde los formatos externos.
+- [ ] Migrar una regla/caso de uso cada vez al nuevo modelo; mantener
+  temporalmente adaptadores de compatibilidad si todavía hay consumidores del
+  DTO actual.
+- [ ] Evitar que el dominio importe tipos de aplicación o infraestructura.
+- [ ] Revisar `src/domain/valueobjects/cif.py` y `src/utils/normalizers.py` para
+  ubicar la normalización de CIF en una capa coherente sin duplicar lógica.
+- [ ] Añadir tests de dominio que creen el modelo de dominio directamente, sin
+  depender de parsers, repositorios ni ficheros de configuración reales.
+
+**Criterios de aceptación**
+
+- Las reglas de dominio reciben tipos explícitos y no necesitan `getattr` o
+  estructuras genéricas para los datos esenciales.
+- No hay dependencias de `domain` hacia `application` o `infrastructure`.
+- La conversión de datos externos a dominio está probada y no altera los
+  resultados existentes.
+- Las reglas e invariantes principales se pueden probar sin I/O.
+
+## Fase 4 — Aislar casos de uso y composición de dependencias
+
+**Objetivo:** conservar `main.py` como punto de entrada/composición y evitar
+que los casos de uso dependan de detalles concretos.
+
+- [ ] Identificar qué lógica de `src/main.py` es composición y qué lógica es
+  interfaz CLI, coordinación de aplicación o salida de informes.
+- [ ] Mantener la creación de adaptadores concretos en el punto de composición;
+  pasar dependencias a los casos de uso mediante puertos.
+- [ ] Separar el análisis de argumentos CLI de la lógica invocable por tests y
+  otros adaptadores, preservando las opciones existentes.
+- [ ] Revisar el acoplamiento entre `main.py` y
+  `scripts/download_and_filter_placsp.py`.
+- [ ] Definir límites para descarga, caché, procesamiento y exportación PLACSP;
+  ubicar cada responsabilidad en aplicación o infraestructura según su
+  naturaleza.
+- [ ] Migrar el flujo PLACSP en pasos pequeños, sin duplicar lógica entre
+  `scripts/` y `src/`.
+- [ ] Mantener la política de errores explícita: registrar o devolver fallos
+  con contexto útil, sin resultados de éxito ficticios.
+
+**Criterios de aceptación**
+
+- Los casos de uso se pueden probar con dobles de sus puertos, sin invocar
+  parsers, repositorios o servicios externos concretos.
+- Las opciones actuales de CLI y los formatos de salida siguen funcionando.
+- Los tests de integración cubren el ensamblado real de adaptadores y los
+  errores importantes del flujo.
+
+## Fase 5 — Alinear documentación y dependencias
+
+**Objetivo:** que la documentación y la instalación describan la estructura
+real y el modo soportado de validar el proyecto.
+
+- [ ] Actualizar el árbol y las descripciones de `README.md` y
+  `ESTRUCTURA_COMPLETA.md` después de completar las fases anteriores.
+- [ ] Eliminar de la documentación referencias a módulos o entidades que no
+  existan, o implementarlos solo si el alcance está aprobado.
+- [ ] Revisar `requirements.txt` y quitar declaraciones redundantes de
+  dependencias de test.
+- [ ] Documentar un comando canónico para ejecutar tests desde la raíz.
+- [ ] No añadir herramientas de formato, lint o tipos como requisito hasta
+  acordar sus reglas y comprobar que son compatibles con el código actual.
+
+**Criterios de aceptación**
+
+- Los árboles de directorios documentados coinciden con el repositorio.
+- La instalación y el comando de tests están descritos sin ambigüedad.
+- No se añaden dependencias de runtime para resolver necesidades exclusivas de
+  desarrollo.
+
+## Validación final
+
+- [ ] Ejecutar `python -m pytest -q` desde la raíz y confirmar que toda la suite
+  pasa.
+- [ ] Ejecutar tests representativos de cada ámbito individualmente.
+- [ ] Revisar los cambios para asegurar que no se modificaron salidas públicas,
+  datos de ejemplo ni configuración de usuario de forma accidental.
+- [ ] Confirmar que los tests de integración no dejaron informes, cachés u
+  otros artefactos inesperados en el árbol de trabajo.
+- [ ] Revisar `git diff --check` y resumir cambios, decisiones arquitectónicas
+  y cualquier deuda que quede pendiente.
