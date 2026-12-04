@@ -1,12 +1,5 @@
 """Tests para el caso de uso GenerarInformeAlertasUseCase."""
 
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
 from src.application.usecases.generar_informe_alertas_usecase import (
     GenerarInformeAlertasUseCase,
 )

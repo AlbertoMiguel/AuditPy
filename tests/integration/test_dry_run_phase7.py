@@ -2,12 +2,11 @@
 
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
 
-def test_dry_run_no_exporta_archivos(tmp_path):
+def test_dry_run_no_exporta_archivos(tmp_path, project_root):
     """Verifica que --dry-run no crea ni sobrescribe archivos de salida."""
     import os
 
@@ -19,7 +18,7 @@ def test_dry_run_no_exporta_archivos(tmp_path):
     import shutil
     config_dir = tmp_path / "config"
     config_dir.mkdir()
-    shutil.copy(Path("config/config.yaml"), config_dir / "config.yaml")
+    shutil.copy(project_root / "config" / "config.yaml", config_dir / "config.yaml")
 
     # Ejecutar main con --dry-run (sin placsp-year, usa XML local)
     # Modificar config para apuntar a tmp paths
@@ -35,10 +34,10 @@ def test_dry_run_no_exporta_archivos(tmp_path):
 
     # Ejecutar main.py con --dry-run
     env = os.environ.copy()
-    env["PYTHONPATH"] = str(Path.cwd())
+    env["PYTHONPATH"] = str(project_root)
     result = subprocess.run(
         [sys.executable, "-m", "src.main", "--dry-run"],
-        cwd=str(Path.cwd()),
+        cwd=str(project_root),
         capture_output=True,
         text=True,
         env=env,
@@ -50,15 +49,15 @@ def test_dry_run_no_exporta_archivos(tmp_path):
     assert not output_files, f"Se crearon archivos en dry-run: {output_files}"
 
 
-def test_dry_run_retorna_cero():
+def test_dry_run_retorna_cero(project_root):
     """Verifica que --dry-run retorna código 0 en ejecución exitosa."""
     import os
 
     env = os.environ.copy()
-    env["PYTHONPATH"] = str(Path.cwd())
+    env["PYTHONPATH"] = str(project_root)
     result = subprocess.run(
         [sys.executable, "-m", "src.main", "--dry-run"],
-        cwd=str(Path.cwd()),
+        cwd=str(project_root),
         capture_output=True,
         text=True,
         env=env,
@@ -67,15 +66,15 @@ def test_dry_run_retorna_cero():
     assert result.returncode == 0, f"Return code: {result.returncode}\nstderr: {result.stderr}"
 
 
-def test_main_sin_dry_run_exporta_archivos():
+def test_main_sin_dry_run_exporta_archivos(project_root):
     """Verifica que sin --dry-run se exportan archivos normalmente."""
     import os
 
     env = os.environ.copy()
-    env["PYTHONPATH"] = str(Path.cwd())
+    env["PYTHONPATH"] = str(project_root)
     result = subprocess.run(
         [sys.executable, "-m", "src.main"],
-        cwd=str(Path.cwd()),
+        cwd=str(project_root),
         capture_output=True,
         text=True,
         env=env,
@@ -84,7 +83,7 @@ def test_main_sin_dry_run_exporta_archivos():
     assert result.returncode == 0
 
     # Verificar que se crearon archivos de salida
-    reports = Path("reports")
+    reports = project_root / "reports"
     assert (reports / "alertas.csv").exists() or (reports / "indicadores_riesgo.csv").exists()
 
 

@@ -46,26 +46,26 @@ sin cambiar el comportamiento funcional ni hacer una reescritura global.
 **Objetivo:** permitir que los tests se organicen en subdirectorios sin depender
 de su ubicación o del directorio desde el que se ejecuta pytest.
 
-- [ ] Revisar los tests que usan `Path(__file__)`, `sys.path`, rutas relativas
+- [x] Revisar los tests que usan `Path(__file__)`, `sys.path`, rutas relativas
   al directorio actual o recursos del repositorio.
-- [ ] Elegir una única estrategia para resolver la raíz del proyecto y los
+- [x] Elegir una única estrategia para resolver la raíz del proyecto y los
   fixtures compartidos. Preferir helpers/fixtures de pytest antes que repetir
   cálculos de rutas en cada test.
-- [ ] Comprobar la configuración de `pytest.ini`; conservar el descubrimiento
+- [x] Comprobar la configuración de `pytest.ini`; conservar el descubrimiento
   recursivo de `test_*.py` bajo `tests/`.
-- [ ] Verificar por separado que las rutas a `config/`, `data/` y fixtures
+- [x] Verificar por separado que las rutas a `config/`, `data/` y fixtures
   sigan apuntando a los mismos recursos.
-- [ ] Ejecutar tanto la suite completa como tests individuales desde la raíz
+- [x] Ejecutar tanto la suite completa como tests individuales desde la raíz
   del repositorio.
-- [ ] Confirmar que los tests no dependen accidentalmente del orden de
+- [x] Confirmar que los tests no dependen accidentalmente del orden de
   ejecución.
 
 **Criterios de aceptación**
 
-- `python -m pytest -q` descubre y ejecuta todos los tests esperados.
-- Los tests que leen datos del proyecto funcionan sin importar su nueva
+- [x] `python -m pytest -q` descubre y ejecuta todos los tests esperados.
+- [x] Los tests que leen datos del proyecto funcionan sin importar su nueva
   ubicación dentro de `tests/`.
-- No se cambia el contenido de fixtures ni los resultados esperados como
+- [x] No se cambia el contenido de fixtures ni los resultados esperados como
   efecto de la reorganización.
 
 ## Fase 2 — Completar la estructura de tests por capa

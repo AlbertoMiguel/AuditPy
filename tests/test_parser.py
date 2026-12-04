@@ -1,18 +1,19 @@
 """Tests para el parser XML streaming."""
 
-import sys
-from pathlib import Path
+if __name__ == "__main__":
+    import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+    from conftest import PROJECT_ROOT
+
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.infrastructure.adapters.xml_stream_parser import XMLStreamParser
 
 
-def test_parsear_ejemplo():
+def test_parsear_ejemplo(project_root):
     parser = XMLStreamParser(encoding="utf-8")
-    contratos = list(parser.parsear_streaming("./data/contratos_ejemplo.xml"))
+    ruta = project_root / "data" / "contratos_ejemplo.xml"
+    contratos = list(parser.parsear_streaming(str(ruta)))
 
     assert len(contratos) == 6
     ids = [c.id for c in contratos]
@@ -37,10 +38,11 @@ def test_parsear_ejemplo():
     assert c5.tipo_contrato == "suministros"
 
 
-def test_parsear_ruta_inexistente():
+def test_parsear_ruta_inexistente(project_root):
     parser = XMLStreamParser(encoding="utf-8")
     try:
-        list(parser.parsear_streaming("./data/no_existe.xml"))
+        ruta = project_root / "data" / "no_existe.xml"
+        list(parser.parsear_streaming(str(ruta)))
         assert False, "debería haber lanzado FileNotFoundError"
     except FileNotFoundError:
         pass
@@ -81,6 +83,6 @@ def test_parser_xml_preserva_estado_y_valor_de_procedure_code(tmp_path):
 
 
 if __name__ == "__main__":
-    test_parsear_ejemplo()
-    test_parsear_ruta_inexistente()
+    test_parsear_ejemplo(PROJECT_ROOT)
+    test_parsear_ruta_inexistente(PROJECT_ROOT)
     print("Todos los tests del parser pasaron.")

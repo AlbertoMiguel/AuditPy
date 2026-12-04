@@ -4,13 +4,14 @@ Usa `re` para validaciones de formato y demuestra que el parser puede
 procesar feeds ATOM reales de PLACSP sin detener el lote.
 """
 
-import sys
 import re
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+if __name__ == "__main__":
+    import sys
+
+    from conftest import PROJECT_ROOT
+
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.infrastructure.adapters.xml_stream_parser import XMLStreamParser
 from src.application.ports.contrato_repository import ContratoDTO
@@ -23,9 +24,9 @@ ATOM_ENTRY_PATTERN = re.compile(
 )
 
 
-def test_atom_feed_contiene_contratos():
+def test_atom_feed_contiene_contratos(project_root):
     """Verifica que el feed ATOM de ejemplo contiene elementos entry."""
-    ruta = ROOT / "data" / "contratos_ejemplo.xml"
+    ruta = project_root / "data" / "contratos_ejemplo.xml"
     contenido = ruta.read_text(encoding="utf-8")
     entradas = ATOM_ENTRY_PATTERN.findall(contenido)
     # El XML de ejemplo CODICE no es un feed ATOM puro, pero la regex
@@ -33,11 +34,11 @@ def test_atom_feed_contiene_contratos():
     assert isinstance(entradas, list)
 
 
-def test_parser_atom_con_re():
+def test_parser_atom_con_re(project_root):
     """Prueba que podemos usar `re` para pre-filtrar secciones ATOM
     antes de pasarlas al parser streaming."""
     parser = XMLStreamParser(encoding="utf-8")
-    ruta = ROOT / "data" / "contratos_ejemplo.xml"
+    ruta = project_root / "data" / "contratos_ejemplo.xml"
     contenido = ruta.read_text(encoding="utf-8")
 
     # Buscar bloques que parezcan entries ATOM
@@ -56,15 +57,20 @@ def test_parser_ayuda_re_en_fallback():
     assert "CON-2024-001" in coincidencias
 
 
-def test_feed_atom_real_no_lanza_nameerror():
-    rutas = list((ROOT / "data").glob("placsp_*/*.atom"))
+def test_feed_atom_real_no_lanza_nameerror(project_root):
+    rutas = list((project_root / "data").glob("placsp_*/*.atom"))
     assert rutas
     repo = process_xml_file(rutas[0])
     assert repo.obtener_count() >= 0
 
 
-def test_feed_atom_real_conserva_procedimientos_reconocidos():
-    ruta = ROOT / "data" / "placsp_202501" / "licitacionesPerfilesContratanteCompleto3_20250102_175752.atom"
+def test_feed_atom_real_conserva_procedimientos_reconocidos(project_root):
+    ruta = (
+        project_root
+        / "data"
+        / "placsp_202501"
+        / "licitacionesPerfilesContratanteCompleto3_20250102_175752.atom"
+    )
     repo = process_xml_file(ruta)
     contratos = repo.obtener_todos()
     assert all(
@@ -150,7 +156,7 @@ def test_xml_pipeline_conserva_organo_ausente_sin_inferirlo_del_adjudicatario(tm
 
 
 if __name__ == "__main__":
-    test_atom_feed_contiene_contratos()
-    test_parser_atom_con_re()
+    test_atom_feed_contiene_contratos(PROJECT_ROOT)
+    test_parser_atom_con_re(PROJECT_ROOT)
     test_parser_ayuda_re_en_fallback()
     print("Todos los tests ATOM pasaron.")

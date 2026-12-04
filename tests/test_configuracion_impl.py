@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import yaml
 
 from src.infrastructure.adapters.configuracion_impl import ConfiguracionImpl
@@ -36,8 +34,8 @@ def test_config_separa_referencias_legales_y_parametros_heuristicos():
     }
 
 
-def test_ventana_temporal_tiene_una_sola_fuente_de_configuracion():
-    config_path = Path(__file__).resolve().parents[1] / "config" / "config.yaml"
+def test_ventana_temporal_tiene_una_sola_fuente_de_configuracion(project_root):
+    config_path = project_root / "config" / "config.yaml"
     with config_path.open(encoding="utf-8") as file:
         raw_config = yaml.safe_load(file)
 
