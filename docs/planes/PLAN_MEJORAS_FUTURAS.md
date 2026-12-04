@@ -1,172 +1,196 @@
-# Plan de Mejoras Futuras - AuditPy
+# Plan de mejoras futuras de AuditPy
 
-Mejoras técnicas y funcionales pendientes tras completar las Fases 0-7.
-La validación jurídica se deja al final como paso dependiente de personas externas.
+**Revisado:** 4 de diciembre de 2026
 
----
+**Estado:** propuesta; ninguna tarea de este plan se considera iniciada.
 
-## Estado Resumido (Noviembre 2026)
+## Objetivo
 
-| Fase | Estado | Comentario |
-|------|--------|------------|
-| **Fase 8** | Completada | Reintentos, incremental, caché, --limpiar-cache |
-| **Fase 9** | Completada | Versiones completas, modificaciones, comparativa |
-| **Fase 10** | Completada | CPV ampliado, JSON, SQLite, multi-año |
-| **Fase 11** | Completada | Dashboard, notificaciones, filtros |
-| **Fase 12** | Completada | Performance, regresión, cobertura |
-| **Fase 13** | Bloqueada | Validación jurídica (dependiente de externos) |
+Mejorar la corrección y fiabilidad operativa del flujo de análisis antes de
+añadir nuevas capacidades funcionales. El plan prioriza la semántica del modo
+incremental, las decisiones que requieren validación jurídica y la cobertura
+de componentes que actualmente no forman parte del recorrido principal de la
+CLI.
 
----
+## Estado de partida verificado
 
-## Gaps Críticos Identificados
+- El proyecto está separado en dominio, aplicación e infraestructura; incluye
+  un test AST que comprueba reglas de dependencias entre capas.
+- El pipeline PLACSP tiene reintentos configurables, descarga con timeout,
+  extracción mensual y manifiestos que registran tamaño, fecha de modificación,
+  SHA-256 del ZIP y versión del parser.
+- `--incremental` y `modo_incremental` existen, pero la rama que omitiría meses
+  sin cambios está desactivada. El flujo sigue procesando los anuncios para
+  reconstruir el repositorio en memoria; no hay una caché persistente validada
+  de contratos procesados que permita omitirlo sin perder resultados.
+- La condición actual de reutilización del manifiesto compara tamaño, fecha y
+  SHA-256, pero no incluye `parser_version`; la política de invalidación debe
+  corregirse antes de apoyar resultados en esa caché.
+- `--dry-run` evita las exportaciones finales de auditoría, alertas,
+  indicadores y visor. En PLACSP, el pipeline todavía escribe el resumen de
+  ejecución; por tanto, hoy no equivale a una ejecución sin escrituras.
+- Existe un módulo para exportar alertas a JSON y otro para persistencia
+  SQLite, pero no están conectados al flujo principal de `src/main.py`. El
+  contrato de tipos del módulo SQLite aún debe verificarse antes de considerarlo
+  una opción soportada.
+- La última ejecución completa disponible pasó 152 tests. Su reporte de
+  cobertura indicó cobertura parcial del pipeline y ninguna ejecución de los
+  módulos JSON y SQLite; las cifras deben usarse como diagnóstico, no como
+  objetivo global automático.
+- La interpretación jurídica de umbrales, estados de adjudicación, campos
+  económicos y ámbito de aplicación requiere revisión externa.
 
-### 1. Reintentos Hardcoded (Fase 8)
-**Archivo**: `scripts/download_and_filter_placsp.py`
-**Actual**: No hay reintentos configurables; un fallo de red aborta el lote.
-**Necesario**: Backoff exponencial con parámetros en `config.yaml`.
+## Fase 1 — Definir y corregir los modos de operación
 
-### 2. Modo Incremental Sin Implementar (Fase 8)
-**Archivo**: `src/main.py` (flag `--incremental` definido pero sin lógica)
-**Actual**: Siempre reprocesa todos los meses.
-**Necesario**: Saltar meses con SHA-256 + versión parser coincidente.
+**Prioridad:** alta.
 
-### 3. Historial de Versiones Incompleto (Fase 9)
-**Archivo**: `src/domain/valueobjects/version_expediente.py`, `contrato_memory_repository.py`
-**Actual**: Solo mantiene la versión seleccionada; no guarda cadena completa de estados.
-**Necesario**: Historial completo v1→v2→v3 con motivo de cambio.
+**Estado:** pendiente.
 
-### 4. CPV Limitado (Fase 10)
-**Archivo**: `config/cpv_mapping.yaml`
-**Actual**: Solo divisiones con mapeo explícito; mezclas quedan desconocidas.
-**Necesario**: Mapeo completo divisiones 1-99 + categoría "mixto".
+- [ ] Decidir y documentar qué garantiza `--incremental`: mismo resultado que
+  un procesamiento completo, con menor trabajo solo cuando la entrada y las
+  condiciones de procesamiento no han cambiado.
+- [ ] Diseñar la persistencia de contratos procesados por mes, o decidir
+  explícitamente retirar/deprecar el modo incremental si su coste o complejidad
+  no se justifica.
+- [ ] Definir una clave de caché que considere, como mínimo, SHA-256 de la
+  fuente, versión del parser, versión del formato persistido y huella de la
+  configuración relevante.
+- [ ] Guardar resultados de caché de forma atómica y marcar un mes como válido
+  solo cuando la descarga, extracción y parseo hayan terminado correctamente.
+- [ ] Invalidar la caché ante cambios en fuente, parser, configuración o formato;
+  no reutilizar resultados parciales ni manifiestos inválidos.
+- [ ] Asegurar que un fallo de un mes no produzca un resultado de éxito
+  incompleto ni evite reprocesarlo en la ejecución siguiente.
+- [ ] Aclarar el alcance de `--dry-run`: o bien hacerlo sin escrituras,
+  incluyendo el resumen PLACSP, o bien cambiar su descripción para indicar qué
+  artefactos sí puede escribir.
+- [ ] Añadir tests de equivalencia entre ejecución completa e incremental,
+  invalidación de caché, fallo parcial, reintento y semántica de `--dry-run`.
 
-### 5. Sin Exportación JSON/SQLite (Fase 10)
-**Archivo**: `src/infrastructure/repositories/`
-**Actual**: Solo CSV y HTML.
-**Necesario**: Exportador JSON + repositorio SQLite implementando `ContratoRepository`.
+**Criterios de aceptación**
 
-### 6. Sin Dashboard Interactivo (Fase 11)
-**Archivo**: `exportador_visor_indicadores_riesgo_html.py`
-**Actual**: Visor básico con búsqueda y pestañas.
-**Necesario**: Filtros avanzados, gráficos, paginación.
+- [ ] Una ejecución incremental válida produce los mismos contratos, alertas,
+  indicadores y contadores que una ejecución completa con las mismas fuentes.
+- [ ] Cambios de fuente, parser o configuración invalidan la caché afectada.
+- [ ] Ningún mes incompleto o fallido se omite en la siguiente ejecución.
+- [ ] El comportamiento de `--dry-run` está descrito y probado sin
+  ambigüedades.
 
-### 7. Sin Tests de Performance (Fase 12)
-**Archivo**: `tests/`
-**Actual**: Benchmark sobre fixture pequeño (0.042s).
-**Necesario**: Fixtures sintéticos 10K-1M, límites de aceptación.
+## Fase 2 — Validar las reglas de dominio pendientes
 
----
+**Prioridad:** alta; requiere revisión de una persona experta.
 
-## Plan de Actuación Priorizado
+**Estado:** bloqueada hasta disponer de validación.
 
-### Sprint 1: Operación (Semanas 1-2)
-| Tarea | Archivo(s) | Esfuerzo |
-|-------|------------|----------|
-| **Reintentos configurables** (backoff exponencial) | `config/config.yaml`, `scripts/download_and_filter_placsp.py` | S |
-| **Modo incremental** (SHA-256 + versión parser) | `src/main.py`, `scripts/download_and_filter_placsp.py` | M |
-| **Caché persistente** (contratos extraídos por hash) | `src/infrastructure/repositories/`, `src/main.py` | M |
+- [ ] Confirmar la interpretación y vigencia de los umbrales por tipo de
+  entidad, contrato y periodo.
+- [ ] Revisar qué estados y códigos de procedimiento permiten cada indicador,
+  y cómo tratar anulaciones, modificaciones y adjudicaciones no firmes.
+- [ ] Validar la semántica fiscal y el uso de valor estimado, importe neto,
+  importe bruto y otras bases económicas publicadas.
+- [ ] Documentar fuente, fecha de vigencia, alcance y responsable de cada
+  decisión.
+- [ ] Mantener como heurística o no evaluable cualquier decisión que no haya
+  sido validada; no convertirla silenciosamente en una regla legal.
+- [ ] Añadir casos de prueba para los límites y estados una vez aprobadas las
+  decisiones.
 
-### Sprint 2: Datos y Clasificación (Semanas 3-4)
-| Tarea | Archivo(s) | Esfuerzo |
-|-------|------------|----------|
-| **CPV ampliado** (divisiones 1-99 + mixto) | `config/cpv_mapping.yaml`, `src/domain/valueobjects/cpv_mapping.py` | M |
-| **Exportación JSON** (estructura anidada) | `src/infrastructure/repositories/exportador_json.py` | M |
-| **Repositorio SQLite** (implementa ContratoRepository) | `src/infrastructure/repositories/contrato_sqlite_repository.py` | L |
-| **Multi-año** (`--placsp-years 2024,2025`) | `src/main.py`, `scripts/download_and_filter_placsp.py` | M |
+**Criterios de aceptación**
 
-### Sprint 3: Identidad Avanzada (Semanas 5-6)
-| Tarea | Archivo(s) | Esfuerzo |
-|-------|------------|----------|
-| **Historial completo versiones** (v1→v2→v3) | `version_expediente.py`, `contrato_memory_repository.py` | L |
-| **Modificaciones/prórrogas** (ContractExtension, umbral cambio) | `placsp_atom_parser.py`, `indicadores_riesgo.py` | L |
-| **Comparativa entre periodos** (deltas + informe HTML) | `usecases/`, `exportador_visor_indicadores_riesgo_html.py` | M |
+- [ ] Cada decisión normativa tiene respaldo y alcance documentados.
+- [ ] La especificación, configuración, código y tests coinciden con las
+  decisiones aprobadas.
+- [ ] Las salidas siguen identificando indicios como elementos de revisión, no
+  como conclusiones jurídicas.
 
-### Sprint 4: Visualización (Semanas 7-8)
-| Tarea | Archivo(s) | Esfuerzo |
-|-------|------------|----------|
-| **Dashboard interactivo** (filtros, gráficos Chart.js, PDF) | `exportador_visor_indicadores_riesgo_html.py` | L |
-| **Notificaciones** (webhook + email SMTP) | `src/infrastructure/adapters/notificador.py`, `config/config.yaml` | M |
-| **Búsqueda/filtrado avanzado** (rango fecha, importe, órgano, proveedor) | `exportador_visor_indicadores_riesgo_html.py` | M |
+## Fase 3 — Probar rutas operativas y adaptadores no integrados
 
-### Sprint 5: Testing Avanzado (Semanas 9-10)
-| Tarea | Archivo(s) | Esfuerzo |
-|-------|------------|----------|
-| **Tests performance** (fixtures 10K-1M, límites aceptación) | `tests/test_performance.py`, `scripts/generar_fixtures.py` | M |
-| **Tests regresión anomalías** (SD17-24B02, CPV 7, etc.) | `tests/test_regression_anomalias.py` | M |
-| **Cobertura 90%** (pytest-cov, identificar ramas sin cobertura) | `pytest.ini`, `tests/` | M |
+**Prioridad:** media-alta.
 
----
+**Estado:** pendiente.
 
-## Checklist de Cierre por Fase
+- [ ] Añadir tests deterministas de reintentos y backoff sin depender de la red
+  ni de esperas reales.
+- [ ] Probar la invalidación de manifiestos, ZIP corruptos, errores de
+  extracción y fallos de parseo; comprobar que el resumen conserva el contexto
+  del fallo.
+- [ ] Definir y probar el contrato del exportador JSON: contenido, serialización
+  de versiones, codificación y errores de escritura.
+- [ ] Definir y probar el contrato de `ContratoSQLiteRepository`, incluyendo
+  escritura, lectura, limpieza, cierre y reconstrucción del tipo de dato
+  esperado.
+- [ ] Corregir y probar las importaciones y tipos del repositorio SQLite: el
+  módulo actualmente importa `ContratoDTO` desde `src.domain.entities.contrato`,
+  donde ese DTO no está definido.
+- [ ] Decidir si JSON y SQLite se integran en la CLI, se documentan como
+  componentes opcionales o se retiran si no tienen consumidores.
+- [ ] Revisar cobertura por comportamiento crítico y ramas de error; fijar
+  objetivos solo después de acordar qué rutas deben estar cubiertas.
 
-### Fase 8 → Completar
-- [x] Reintentos configurables con backoff exponencial
-- [x] Modo incremental implementado (SHA-256 + versión parser)
-- [x] Caché persistente de contratos extraídos
-- [x] Comando `--limpiar-cache`
+**Criterios de aceptación**
 
-### Fase 9 → Completar
-- [x] Historial completo de versiones (cadena v1→v2→v3)
-- [x] Indicador de modificaciones significativas
-- [x] Informe comparativo entre periodos (HTML)
+- [ ] Descarga, caché, extracción y procesamiento tienen tests focalizados para
+  éxito y fallos relevantes.
+- [ ] Los adaptadores JSON y SQLite tienen contratos de uso y tests, o quedan
+  explícitamente fuera del producto soportado.
+- [ ] La cobertura no se incrementa con pruebas triviales que no validen
+  comportamiento observable.
 
-### Fase 10 → Completar
-- [x] CPV ampliado (divisiones 1-99 + mixto)
-- [x] Exportación JSON (estructura anidada)
-- [x] Repositorio SQLite (implementa ContratoRepository)
-- [x] Multi-año en un solo análisis
+## Fase 4 — Reproducibilidad en CI y dependencias
 
-### Fase 11 → Completar
-- [x] Dashboard interactivo (filtros, gráficos, PDF)
-- [x] Notificaciones (webhook + email)
-- [x] Búsqueda/filtrado avanzado en visor
+**Prioridad:** media.
 
-### Fase 12 → Completar
-- [x] Tests performance (10K-1M contratos)
-- [x] Tests regresión anomalías reales
-- [x] Cobertura de código ≥90%
+**Estado:** pendiente.
 
-### Fase 13 → Bloqueada (dependiente de externos)
-- [ ] Confirmación de umbrales vigentes
-- [ ] Validación de estados de adjudicación
-- [ ] Tratamiento de modificaciones y anulaciones
-- [ ] Aplicabilidad de umbrales a otras entidades
-- [ ] Interpretación de campos fiscales
+- [ ] Definir las versiones de Python que el proyecto se compromete a soportar
+  y probarlas en la integración continua.
+- [ ] Configurar CI para instalar dependencias y ejecutar `python -m pytest -q`,
+  incluidos los tests de arquitectura.
+- [ ] Separar dependencias de ejecución y desarrollo cuando se defina el
+  formato de empaquetado; no añadir herramientas de calidad sin reglas
+  acordadas.
+- [ ] Confirmar que la documentación de instalación coincide con la
+  configuración real de CI.
 
----
+**Criterios de aceptación**
 
-## Archivos a Crear/Modificar (Resumen)
+- [ ] La CI valida en cada cambio la suite y las reglas de arquitectura.
+- [ ] El rango de Python declarado está probado y documentado.
+- [ ] Las dependencias opcionales de desarrollo no se instalan como
+  dependencias de runtime.
 
-### Nuevos
-```
-scripts/benchmark.py                           # ✅ CREADO
-scripts/generar_fixtures.py                    # Fixtures sintéticos
-src/infrastructure/adapters/notificador.py      # Webhook + email
-src/infrastructure/repositories/exportador_json.py
-src/infrastructure/repositories/contrato_sqlite_repository.py
-tests/test_performance.py
-tests/test_regression_anomalias.py
-reports/benchmark.json                         # ✅ CREADO
-```
+## Fase 5 — Aclarar contratos de datos y utilidades
 
-### Modificar
-```
-config/config.yaml                             # + reintentos, CPV ampliado
-src/main.py                                    # + --incremental, --placsp-years
-scripts/download_and_filter_placsp.py           # + reintentos, caché, incremental
-src/domain/valueobjects/version_expediente.py   # + cadena versiones
-src/infrastructure/repositories/contrato_memory_repository.py  # + historial completo
-src/infrastructure/adapters/placsp_atom_parser.py  # + ContractExtension
-src/domain/specifications/indicadores_riesgo.py  # + modificación_significativa
-src/infrastructure/repositories/exportador_visor_indicadores_riesgo_html.py  # + dashboard
-config/cpv_mapping.yaml                        # + divisiones 1-99
-pytest.ini                                     # + cobertura 90%
-```
+**Prioridad:** baja; ejecutar solo si reduce acoplamiento real.
 
----
+**Estado:** pendiente.
 
-## Próxima Acción Inmediata
+- [ ] Revisar `ContratoDTO` en `src/application/ports/contrato_repository.py` y
+  separar el modelo de datos del contrato de persistencia solo si los
+  consumidores actuales lo justifican.
+- [ ] Definir qué utilidades de `src/utils/` son compartidas y cuáles son
+  wrappers de compatibilidad; evitar convertir el paquete en una capa de
+  dependencias sin límites claros.
+- [ ] Mantener imports de compatibilidad durante cualquier migración pública y
+  retirarlos solo con pruebas y documentación de migración.
 
-> **Implementar reintentos configurables** (Sprint 1, tarea 1) — desbloquea modo incremental y caché persistente.
+**Criterios de aceptación**
 
-¿Quieres que implemente este primer deliverable?
+- [ ] Los tipos de entrada, dominio y persistencia tienen responsabilidades
+  comprensibles y no duplican reglas de negocio.
+- [ ] Las dependencias entre capas siguen pasando el test de arquitectura.
+- [ ] No se rompe compatibilidad sin una decisión explícita.
+
+## Orden recomendado y dependencias
+
+1. Acordar primero el contrato de `--incremental` y `--dry-run` (Fase 1).
+2. Solicitar en paralelo la validación externa de reglas y campos (Fase 2);
+   mantenerla bloqueada hasta recibir decisiones verificables.
+3. Cubrir los comportamientos existentes y los adaptadores opcionales (Fase 3).
+4. Automatizar las verificaciones en CI y formalizar el soporte de Python
+   (Fase 4).
+5. Revisar DTOs y utilidades solo cuando haya evidencia de acoplamiento que
+   justifique el cambio (Fase 5).
+
+No se deben activar atajos incrementales, alterar umbrales ni ampliar la
+clasificación legal antes de satisfacer sus criterios de aceptación.
