@@ -4,7 +4,9 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Sequence
+
+from ..entities.contrato import Contrato
 
 from ..valueobjects.normalizador_texto import NormalizadorTexto
 
@@ -15,8 +17,8 @@ def _decimal(value: Decimal | float | int) -> Decimal:
     return value if isinstance(value, Decimal) else Decimal(str(value))
 
 
-def _categoria(contrato) -> str:
-    tipo = (getattr(contrato, "tipo_contrato", "") or "").lower()
+def _categoria(contrato: Contrato) -> str:
+    tipo = contrato.categoria_contrato.lower()
     if tipo in {"obra", "obras"}:
         return "obras"
     if tipo in {"suministro", "suministros"}:
@@ -38,8 +40,8 @@ def _fecha(texto: str) -> Optional[date]:
             return None
 
 
-def _id_expediente(contrato) -> str:
-    return getattr(contrato, "identificador_expediente", "") or contrato.id
+def _id_expediente(contrato: Contrato) -> str:
+    return contrato.expediente or contrato.id
 
 
 @dataclass(frozen=True)
@@ -56,6 +58,19 @@ class UmbralConfig:
         object.__setattr__(self, "acumulado_anual", _decimal(self.acumulado_anual))
 
 
+@dataclass(frozen=True)
+class ResultadoAcumulacionAnual:
+    """Resultado tipado de una acumulación anual para revisión."""
+
+    cif: str
+    anno: int
+    categoria: str
+    importe: Decimal
+    limite: Decimal
+    contratos: tuple[Contrato, ...]
+    bases: tuple[str, ...]
+
+
 @dataclass
 class ReglaLimite:
     """Marca importes dentro de una banda heurística de proximidad configurable."""
@@ -64,7 +79,7 @@ class ReglaLimite:
     umbral_obras: UmbralConfig
     vigente_desde: date
 
-    def _umbral_para(self, contrato) -> Optional[UmbralConfig]:
+    def _umbral_para(self, contrato: Contrato) -> Optional[UmbralConfig]:
         categoria = _categoria(contrato)
         if categoria == "obras":
             return self.umbral_obras
@@ -72,10 +87,10 @@ class ReglaLimite:
             return self.umbral_servicios
         return None
 
-    def es_sospechoso(self, contrato) -> bool:
-        if not getattr(contrato, "es_contrato_menor", False):
+    def es_sospechoso(self, contrato: Contrato) -> bool:
+        if not contrato.es_contrato_menor:
             return False
-        fecha = _fecha(contrato.cbc_issue_date)
+        fecha = _fecha(contrato.fecha_adjudicacion)
         if fecha is None or fecha < self.vigente_desde:
             return False
         umbral = self._umbral_para(contrato)
@@ -114,10 +129,14 @@ class ReglaFraccionamientoTemporal:
             raise ValueError("prefijo_cpv debe ser mayor que cero")
         self._normalizador = NormalizadorTexto()
 
-    def es_sospechoso(self, contratos: list, cif: str) -> list[tuple]:
+    def es_sospechoso(
+        self,
+        contratos: Sequence[Contrato],
+        cif: str,
+    ) -> list[tuple[Contrato, Contrato, Decimal, Decimal, tuple[Contrato, ...]]]:
         contratos_cif = self._contratos_elegibles(contratos, cif)
         preparados = [
-            (contrato, _fecha(contrato.cbc_issue_date), _categoria(contrato))
+            (contrato, _fecha(contrato.fecha_adjudicacion), _categoria(contrato))
             for contrato in contratos_cif
         ]
         preparados.sort(key=lambda item: item[1] or date.max)
@@ -164,14 +183,18 @@ class ReglaFraccionamientoTemporal:
                 break
         return hallazgos
 
-    def _contratos_elegibles(self, contratos: list, cif: str) -> list:
-        unicos = {}
+    def _contratos_elegibles(
+        self,
+        contratos: Sequence[Contrato],
+        cif: str,
+    ) -> list[Contrato]:
+        unicos: dict[str, Contrato] = {}
         for contrato in contratos:
-            if contrato.cbc_company_id != cif or not getattr(contrato, "es_contrato_menor", False):
+            if contrato.proveedor_cif != cif or not contrato.es_contrato_menor:
                 continue
             if _importe_heuristico(contrato) is None:
                 continue
-            fecha = _fecha(contrato.cbc_issue_date)
+            fecha = _fecha(contrato.fecha_adjudicacion)
             if (
                 _categoria(contrato) == "desconocido"
                 or fecha is None
@@ -180,26 +203,29 @@ class ReglaFraccionamientoTemporal:
                 continue
             clave = self._clave_expediente(contrato)
             existente = unicos.get(clave)
-            if existente is None or contrato.fecha_actualizacion > existente.fecha_actualizacion:
+            if (
+                existente is None
+                or contrato.fecha_actualizacion > existente.fecha_actualizacion
+            ):
                 unicos[clave] = contrato
         return list(unicos.values())
 
-    def _objetos_similares(self, primero, segundo) -> bool:
+    def _objetos_similares(self, primero: Contrato, segundo: Contrato) -> bool:
         cpv_primero = {
             value[:self.prefijo_cpv]
-            for value in (primero.cpv_codes or [])
+            for value in primero.codigos_cpv
             if len(value) >= self.prefijo_cpv
         }
         cpv_segundo = {
             value[:self.prefijo_cpv]
-            for value in (segundo.cpv_codes or [])
+            for value in segundo.codigos_cpv
             if len(value) >= self.prefijo_cpv
         }
         if cpv_primero & cpv_segundo:
             return True
         return self._normalizador.son_similares(
-            primero.cbc_contract_object,
-            segundo.cbc_contract_object,
+            primero.objeto,
+            segundo.objeto,
             self.similitud_objeto_minima,
         )
 
@@ -207,10 +233,9 @@ class ReglaFraccionamientoTemporal:
         return self.umbral_obras if categoria == "obras" else self.umbral_servicios
 
     @staticmethod
-    def _clave_expediente(contrato) -> str:
+    def _clave_expediente(contrato: Contrato) -> str:
         expediente = _id_expediente(contrato)
-        lote = getattr(contrato, "identificador_lote", "")
-        return f"{expediente}::{lote}"
+        return f"{expediente}::{contrato.lote}"
 
 
 @dataclass
@@ -221,15 +246,19 @@ class ReglaAnualNatural:
     umbral_obras: UmbralConfig
     vigente_desde: date
 
-    def es_sospechoso(self, contratos: list, cif: str) -> list[dict]:
-        por_anno: dict[tuple[int, str], list] = {}
-        unicos: dict[str, object] = {}
+    def es_sospechoso(
+        self,
+        contratos: Sequence[Contrato],
+        cif: str,
+    ) -> list[ResultadoAcumulacionAnual]:
+        por_anno: dict[tuple[int, str], list[Contrato]] = {}
+        unicos: dict[str, Contrato] = {}
         for contrato in contratos:
-            if contrato.cbc_company_id != cif or not getattr(contrato, "es_contrato_menor", False):
+            if contrato.proveedor_cif != cif or not contrato.es_contrato_menor:
                 continue
             if _importe_heuristico(contrato) is None:
                 continue
-            fecha = _fecha(contrato.cbc_issue_date)
+            fecha = _fecha(contrato.fecha_adjudicacion)
             categoria = _categoria(contrato)
             if (
                 fecha is None
@@ -242,11 +271,15 @@ class ReglaAnualNatural:
             if existente is not None:
                 if contrato.fecha_actualizacion <= existente.fecha_actualizacion:
                     continue
-                por_anno[( _fecha(existente.cbc_issue_date).year, _categoria(existente))].remove(existente)
+                fecha_existente = _fecha(existente.fecha_adjudicacion)
+                if fecha_existente is not None:
+                    por_anno[(fecha_existente.year, _categoria(existente))].remove(
+                        existente
+                    )
             unicos[clave] = contrato
             por_anno.setdefault((fecha.year, categoria), []).append(contrato)
 
-        alertas = []
+        alertas: list[ResultadoAcumulacionAnual] = []
         for (anno, categoria), contratos_anno in por_anno.items():
             total = sum(
                 (
@@ -258,35 +291,26 @@ class ReglaAnualNatural:
             )
             umbral = self.umbral_obras if categoria == "obras" else self.umbral_servicios
             if total > umbral.acumulado_anual:
-                alertas.append({
-                    "cif": cif,
-                    "anno": anno,
-                    "categoria": categoria,
-                    "importe": total,
-                    "limite": umbral.acumulado_anual,
-                    "contratos": tuple(contratos_anno),
-                    "bases": tuple(
+                alertas.append(
+                    ResultadoAcumulacionAnual(
+                        cif=cif,
+                        anno=anno,
+                        categoria=categoria,
+                        importe=total,
+                        limite=umbral.acumulado_anual,
+                        contratos=tuple(contratos_anno),
+                        bases=tuple(
                         _base_importe_heuristico(contrato)
                         for contrato in contratos_anno
                     ),
-                })
+                    )
+                )
         return alertas
 
 
-def _importe_heuristico(contrato) -> Optional[Decimal]:
-    valor_estimado = getattr(contrato, "valor_estimado", None)
-    if valor_estimado is not None:
-        return _decimal(valor_estimado)
-    importe_neto = getattr(contrato, "importe_adjudicado_neto", None)
-    if importe_neto is not None:
-        return _decimal(importe_neto)
-    importe_reportado = getattr(contrato, "cbc_total_amount", None)
-    return _decimal(importe_reportado) if importe_reportado is not None else None
+def _importe_heuristico(contrato: Contrato) -> Optional[Decimal]:
+    return contrato.importe_para_revision
 
 
-def _base_importe_heuristico(contrato) -> str:
-    if getattr(contrato, "valor_estimado", None) is not None:
-        return "valor estimado (base IVA según campo de origen)"
-    if getattr(contrato, "importe_adjudicado_neto", None) is not None:
-        return "importe adjudicado neto reportado"
-    return "importe adjudicado reportado (base IVA no verificada)"
+def _base_importe_heuristico(contrato: Contrato) -> str:
+    return contrato.base_importe_para_revision

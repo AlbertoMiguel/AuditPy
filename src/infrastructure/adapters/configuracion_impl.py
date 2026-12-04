@@ -6,7 +6,6 @@ from typing import List, Dict
 from pathlib import Path
 
 from ...application.ports.configuracion_port import ConfiguracionPort
-from src.utils.normalizers import normalize_cif
 from ...domain.valueobjects.cif import CIF
 
 logger = logging.getLogger(__name__)
@@ -102,8 +101,7 @@ class ConfiguracionImpl(ConfiguracionPort):
             raw = self._config['organo_contratacion']['cifs']
             if not raw:
                 return ['P2800700C']
-            # Normalizar todos los CIFs usando util central
-            cifs = [normalize_cif(c) for c in raw if c]
+            cifs = [CIF.normalize(c) for c in raw if c]
             return cifs if cifs else ['P2800700C']
         except (KeyError, TypeError):
             return ['P2800700C']

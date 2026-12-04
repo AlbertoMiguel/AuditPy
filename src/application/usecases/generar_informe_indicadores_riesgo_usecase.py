@@ -1,5 +1,6 @@
 """Caso de uso de indicadores de riesgo separados de las alertas históricas."""
 
+from ..mappers.contrato_mapper import contrato_desde_dto
 from ..ports.configuracion_port import ConfiguracionPort
 from ..ports.contrato_repository import ContratoRepository
 from ...domain.specifications.indicadores_riesgo import (
@@ -23,4 +24,8 @@ class GenerarInformeIndicadoresRiesgoUseCase:
         evaluator = EvaluadorIndicadoresRiesgo(
             self._configuracion.obtener_indicadores_riesgo()
         )
-        return evaluator.evaluar(self._repositorio.obtener_todos())
+        contratos = [
+            contrato_desde_dto(dto)
+            for dto in self._repositorio.obtener_todos()
+        ]
+        return evaluator.evaluar(contratos)

@@ -11,7 +11,6 @@ import lxml.etree as etree
 
 from ...application.ports.xml_parser_port import XMLParserPort, ContratoDTO
 from ...config import resolve_path
-from ...utils.normalizers import normalize_cif
 from ...domain.valueobjects.cif import CIF
 from ...domain.valueobjects.cpv_mapping import CPVMapping
 from .placsp_procedure_code import clasificar_codigo_procedimiento
@@ -103,7 +102,7 @@ class XMLStreamParser(XMLParserPort):
         adjud_cif, adjud_nombre = self._extraer_adjudicatario(elem)
         cbc_company_id_raw = adjud_cif or self._obtener_valor(elem, 'cbc:CompanyID')
         # Normalizar CIF: eliminar separadores y espacios, convertir a mayúsculas
-        cbc_company_id = normalize_cif(cbc_company_id_raw) if cbc_company_id_raw else None
+        cbc_company_id = CIF.normalize(cbc_company_id_raw) if cbc_company_id_raw else None
 
         # Intentar validar y loguear CIFs inválidos, pero no detener el parsing
         is_cif_valido = False
@@ -305,9 +304,9 @@ class XMLStreamParser(XMLParserPort):
                 for sub in child.iter():
                     sub_local = sub.tag.split('}')[-1] if '}' in sub.tag else sub.tag
                     if not cif and sub_local in ('CompanyID', 'CompanyIdentification', 'CompanyIdentifier'):
-                        cif = normalize_cif(sub.text or '')
+                        cif = CIF.normalize(sub.text or '')
                     if sub_local == 'ID' and not cif:
-                        cif = normalize_cif(sub.text or '')
+                        cif = CIF.normalize(sub.text or '')
                     if not nombre and sub_local in (
                         'Name', 'PartyName', 'PartyLegalEntity', 'RegistrationName',
                         'OrganizationName', 'CompanyName',
@@ -320,7 +319,7 @@ class XMLStreamParser(XMLParserPort):
                 for child in elem.iter():
                     local = child.tag.split('}')[-1] if '}' in child.tag else child.tag
                     if local == 'CompanyID' and child.text:
-                        cif = normalize_cif(child.text.strip())
+                        cif = CIF.normalize(child.text.strip())
                         break
         except Exception:
             pass
@@ -340,7 +339,7 @@ class XMLStreamParser(XMLParserPort):
                     for sub in node.iter():
                         sub_local = sub.tag.split('}')[-1] if '}' in sub.tag else sub.tag
                         if sub_local in ('CompanyID', 'ID') and sub.text:
-                            cif = normalize_cif(sub.text.strip())
+                            cif = CIF.normalize(sub.text.strip())
                             if cif:
                                 return cif
         except Exception:

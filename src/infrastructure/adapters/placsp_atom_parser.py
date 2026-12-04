@@ -13,7 +13,6 @@ from ...application.ports.contrato_repository import ContratoDTO
 from ...application.ports.xml_parser_port import XMLParserPort
 from ...domain.valueobjects.cif import CIF
 from ...domain.valueobjects.cpv_mapping import CPVMapping
-from ...utils.normalizers import normalize_cif
 from .placsp_procedure_code import clasificar_codigo_procedimiento
 
 logger = logging.getLogger(__name__)
@@ -35,7 +34,7 @@ class PlacspAtomParser(XMLParserPort):
     """Convierte entradas ATOM en adjudicaciones auditables."""
 
     def __init__(self, cifs_organo: set[str], year: Optional[int]):
-        self.cifs_organo = {normalize_cif(cif) for cif in cifs_organo}
+        self.cifs_organo = {CIF.normalize(cif) for cif in cifs_organo}
         self.year = year
         self.estadisticas: Counter[str] = Counter()
         self.cpv_mapping = CPVMapping.from_yaml()
@@ -232,7 +231,7 @@ class PlacspAtomParser(XMLParserPort):
                 scheme = (sub.get("schemeName") or sub.get("schemeID") or "").upper()
                 if scheme not in {"NIF", "CIF"}:
                     continue
-                cif = normalize_cif(sub.text)
+                cif = CIF.normalize(sub.text)
                 try:
                     CIF(cif)
                 except ValueError:
@@ -249,7 +248,7 @@ class PlacspAtomParser(XMLParserPort):
                 scheme = (node.get("schemeName") or node.get("schemeID") or "").upper()
                 if scheme not in {"NIF", "CIF"}:
                     continue
-                candidate = normalize_cif(node.text)
+                candidate = CIF.normalize(node.text)
                 try:
                     CIF(candidate)
                 except ValueError:

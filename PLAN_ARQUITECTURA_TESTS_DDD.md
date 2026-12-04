@@ -90,58 +90,90 @@ tests/
 └── fixtures/
 ```
 
-- [ ] Clasificar cada test según la unidad que verifica, no únicamente por los
+- [x] Clasificar cada test según la unidad que verifica, no únicamente por los
   imports que contiene.
-- [ ] Mover tests de reglas y value objects a `domain/`.
-- [ ] Mover tests de casos de uso a `application/usecases/`.
-- [ ] Mover tests de parsers y configuración concreta a
+- [x] Mover tests de reglas y value objects a `domain/`.
+- [x] Mover tests de casos de uso a `application/usecases/`.
+- [x] Mover tests de parsers y configuración concreta a
   `infrastructure/adapters/`.
-- [ ] Mover tests de repositorios y exportadores a
+- [x] Mover tests de repositorios y exportadores a
   `infrastructure/repositories/`.
-- [ ] Mantener en `integration/` los tests que ejercitan varias capas o un flujo
+- [x] Mantener en `integration/` los tests que ejercitan varias capas o un flujo
   completo.
-- [ ] Situar fixtures junto al ámbito que los usa o en `tests/fixtures/` si son
+- [x] Situar fixtures junto al ámbito que los usa o en `tests/fixtures/` si son
   compartidos; ajustar sus referencias como parte del mismo cambio.
-- [ ] Revisar `test_parser.py` y `test_parser2.py` de la raíz: no están bajo el
+- [x] Revisar `test_parser.py` y `test_parser2.py` de la raíz: no están bajo el
   `testpaths` actual y parecen scripts exploratorios. Decidir explícitamente si
   se conservan como scripts, se renombran o se convierten en tests reales; no
   tratarlos como tests ejecutados sin verificarlo.
 
+**Decisión sobre los scripts exploratorios**
+
+Los dos ficheros de la raíz no contienen tests recogidos por pytest. Se han
+conservado como utilidades exploratorias, trasladándolos a `scripts/` y
+renombrándolos como `inspect_codice_contracts.py` y
+`debug_contract_document_parser.py`. No se han convertido en tests, ya que el
+segundo contiene código de depuración y una extracción incompleta, no
+comportamiento verificable con aserciones.
+
+Al validar el primero, `inspect_codice_contracts.py` falla al invocar
+`context.close()`, atributo que `lxml.etree.iterparse` no ofrece en el entorno
+actual. Es un fallo previo al movimiento y queda fuera del alcance estructural
+de esta fase; no se modificó el contenido del script.
+
 **Criterios de aceptación**
 
-- Los tests están en carpetas coherentes con su propósito.
-- No quedan rutas relativas rotas ni tests omitidos involuntariamente.
-- `python -m pytest -q` mantiene cobertura de todos los tests anteriores.
+- [x] Los tests están en carpetas coherentes con su propósito.
+- [x] No quedan rutas relativas rotas ni tests omitidos involuntariamente.
+- [x] `python -m pytest -q` mantiene cobertura de todos los tests anteriores.
 
 ## Fase 3 — Definir y proteger los límites de arquitectura
 
 **Objetivo:** reducir el acoplamiento entre el dominio, los DTOs de aplicación
 y los mecanismos de infraestructura.
 
-- [ ] Documentar el modelo conceptual de contrato: identidad, atributos
+- [x] Documentar el modelo conceptual de contrato: identidad, atributos
   esenciales, reglas e invariantes que pertenecen al dominio.
-- [ ] Decidir qué conceptos necesitan entidad o value object y cuáles son solo
+- [x] Decidir qué conceptos necesitan entidad o value object y cuáles son solo
   datos de transporte; no convertir automáticamente cada campo del DTO en un
   objeto de dominio.
-- [ ] Diseñar un tipo de dominio explícito para los datos que realmente
+- [x] Diseñar un tipo de dominio explícito para los datos que realmente
   participan en las reglas, y definir el mapeo desde los formatos externos.
-- [ ] Migrar una regla/caso de uso cada vez al nuevo modelo; mantener
+- [x] Migrar una regla/caso de uso cada vez al nuevo modelo; mantener
   temporalmente adaptadores de compatibilidad si todavía hay consumidores del
   DTO actual.
-- [ ] Evitar que el dominio importe tipos de aplicación o infraestructura.
-- [ ] Revisar `src/domain/valueobjects/cif.py` y `src/utils/normalizers.py` para
+- [x] Evitar que el dominio importe tipos de aplicación o infraestructura.
+- [x] Revisar `src/domain/valueobjects/cif.py` y `src/utils/normalizers.py` para
   ubicar la normalización de CIF en una capa coherente sin duplicar lógica.
-- [ ] Añadir tests de dominio que creen el modelo de dominio directamente, sin
+- [x] Añadir tests de dominio que creen el modelo de dominio directamente, sin
   depender de parsers, repositorios ni ficheros de configuración reales.
+
+**Decisiones de modelado**
+
+- `Contrato` es una proyección de dominio para evaluar riesgos, no una copia del
+  DTO ni el registro completo del feed. `id` conserva el identificador de
+  origen; las reglas agrupan por expediente/lote, órgano, proveedor y periodo
+  según cada indicador, sin asumir que el identificador externo sea una clave
+  universal del negocio.
+- Los importes ausentes siguen siendo `None`, nunca cero. Para la revisión se
+  prioriza valor estimado, importe adjudicado neto y, por último, importe
+  adjudicado reportado. El importe bruto y los metadatos de transporte no se
+  propagan porque las reglas no los usan.
+- `Decimal` representa importes y `VersionExpediente` conserva el concepto de
+  versión como value object; los datos de identificación y clasificación
+  siguen siendo valores simples. La conversión de DTO a dominio se concentra
+  en `contrato_desde_dto`.
+- CIF se normaliza en el value object `CIF`; `normalize_cif` permanece como
+  wrapper de compatibilidad y no mantiene una segunda implementación.
 
 **Criterios de aceptación**
 
-- Las reglas de dominio reciben tipos explícitos y no necesitan `getattr` o
+- [x] Las reglas de dominio reciben tipos explícitos y no necesitan `getattr` o
   estructuras genéricas para los datos esenciales.
-- No hay dependencias de `domain` hacia `application` o `infrastructure`.
-- La conversión de datos externos a dominio está probada y no altera los
+- [x] No hay dependencias de `domain` hacia `application` o `infrastructure`.
+- [x] La conversión de datos externos a dominio está probada y no altera los
   resultados existentes.
-- Las reglas e invariantes principales se pueden probar sin I/O.
+- [x] Las reglas e invariantes principales se pueden probar sin I/O.
 
 ## Fase 4 — Aislar casos de uso y composición de dependencias
 
@@ -196,12 +228,12 @@ real y el modo soportado de validar el proyecto.
 
 ## Validación final
 
-- [ ] Ejecutar `python -m pytest -q` desde la raíz y confirmar que toda la suite
+- [x] Ejecutar `python -m pytest -q` desde la raíz y confirmar que toda la suite
   pasa.
-- [ ] Ejecutar tests representativos de cada ámbito individualmente.
-- [ ] Revisar los cambios para asegurar que no se modificaron salidas públicas,
+- [x] Ejecutar tests representativos de cada ámbito individualmente.
+- [x] Revisar los cambios para asegurar que no se modificaron salidas públicas,
   datos de ejemplo ni configuración de usuario de forma accidental.
-- [ ] Confirmar que los tests de integración no dejaron informes, cachés u
+- [x] Confirmar que los tests de integración no dejaron informes, cachés u
   otros artefactos inesperados en el árbol de trabajo.
-- [ ] Revisar `git diff --check` y resumir cambios, decisiones arquitectónicas
+- [x] Revisar `git diff --check` y resumir cambios, decisiones arquitectónicas
   y cualquier deuda que quede pendiente.

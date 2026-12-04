@@ -1,7 +1,7 @@
 from decimal import Decimal
 from copy import deepcopy
 
-from src.application.ports.contrato_repository import ContratoDTO
+from src.domain.entities.contrato import Contrato
 from src.domain.specifications.indicadores_riesgo import EvaluadorIndicadoresRiesgo
 from src.domain.valueobjects.version_expediente import VersionExpediente
 
@@ -47,7 +47,6 @@ def _contract(
     amount=Decimal("1000"),
     estimated=None,
     net=None,
-    gross=None,
     date="2025-01-01",
     category="servicios",
     obj="limpieza de edificios",
@@ -58,25 +57,24 @@ def _contract(
     updated="2025-02-01",
     url="",
 ):
-    return ContratoDTO(
+    return Contrato(
         id=identifier,
-        identificador_expediente=identifier,
-        cbc_company_id=supplier,
+        expediente=identifier,
+        proveedor_cif=supplier,
         adjudicatario_cif=supplier,
         cif_valido=bool(supplier),
-        cbc_contracting_authority_id=authority,
-        cbc_contracting_authority_valido=authority_valid,
-        cbc_total_amount=amount,
+        organo_cif=authority,
+        organo_cif_valido=authority_valid,
+        importe_adjudicado_reportado=amount,
         importe_adjudicado_neto=net,
-        importe_adjudicado_bruto=gross,
         valor_estimado=estimated,
-        cbc_issue_date=date,
-        cbc_contract_object=obj,
-        tipo_contrato=category,
-        cpv_codes=cpv or [],
+        fecha_adjudicacion=date,
+        objeto=obj,
+        categoria_contrato=category,
+        codigos_cpv=cpv or [],
         numero_licitadores=bidders,
         codigo_procedimiento=procedure or "",
-        estado_codigo_procedimiento="reconocido" if procedure else "no_informado",
+        estado_procedimiento="reconocido" if procedure else "no_informado",
         es_contrato_menor=procedure == "6",
         estado_adjudicacion=status,
         fecha_actualizacion=updated,
@@ -185,7 +183,7 @@ def test_procedimiento_no_clasificado_no_usa_el_acumulado_de_otros():
         ),
     ]
     for contract in contracts:
-        contract.estado_codigo_procedimiento = "no_reconocido"
+        contract.estado_procedimiento = "no_reconocido"
 
     findings = _for_rule(
         EvaluadorIndicadoresRiesgo(config).evaluar(contracts),
@@ -562,7 +560,6 @@ def test_comparacion_legal_prefiere_valor_estimado_y_ignora_importe_bruto():
         "PREFER-ESTIMATED",
         amount=Decimal("16000"),
         net=Decimal("16000"),
-        gross=Decimal("19360"),
         estimated=Decimal("14999.99"),
     )
 
@@ -621,7 +618,6 @@ def test_importe_bruto_no_sustituye_al_valor_estimado_en_comparacion_legal():
         "GROSS-ONLY",
         amount=None,
         net=None,
-        gross=Decimal("14900"),
         estimated=None,
     )
 

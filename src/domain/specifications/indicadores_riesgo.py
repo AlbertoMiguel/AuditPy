@@ -3,8 +3,9 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Iterable, Optional, Sequence
 
+from ..entities.contrato import Contrato
 from ..valueobjects.cif import CIF
 from ..valueobjects.normalizador_texto import NormalizadorTexto
 from ..valueobjects.version_expediente import VersionExpediente
@@ -35,19 +36,18 @@ def _categoria(value: str) -> str:
     return ""
 
 
-def _proveedor(contrato) -> str:
-    return contrato.adjudicatario_cif or contrato.cbc_company_id
+def _proveedor(contrato: Contrato) -> str:
+    return contrato.adjudicatario_cif or contrato.proveedor_cif
 
 
-def _importe_adjudicado(contrato) -> Optional[Decimal]:
-    importe_neto = getattr(contrato, "importe_adjudicado_neto", None)
-    if importe_neto is not None:
-        return importe_neto
-    return contrato.cbc_total_amount
+def _importe_adjudicado(contrato: Contrato) -> Optional[Decimal]:
+    if contrato.importe_adjudicado_neto is not None:
+        return contrato.importe_adjudicado_neto
+    return contrato.importe_adjudicado_reportado
 
 
-def _base_importe_adjudicado(contrato) -> str:
-    if getattr(contrato, "importe_adjudicado_neto", None) is not None:
+def _base_importe_adjudicado(contrato: Contrato) -> str:
+    if contrato.importe_adjudicado_neto is not None:
         return "importe adjudicado neto reportado como aproximación"
     return (
         "importe adjudicado reportado como aproximación; "
@@ -55,8 +55,8 @@ def _base_importe_adjudicado(contrato) -> str:
     )
 
 
-def _expediente(contrato) -> str:
-    return contrato.identificador_expediente or contrato.id
+def _expediente(contrato: Contrato) -> str:
+    return contrato.expediente or contrato.id
 
 
 @dataclass(frozen=True)
@@ -81,39 +81,41 @@ class DatosContratoIndicador:
     versiones: tuple[VersionExpediente, ...] = ()
 
 
-def _datos_contratos(contratos) -> tuple[DatosContratoIndicador, ...]:
+def _datos_contratos(
+    contratos: Iterable[Contrato],
+) -> tuple[DatosContratoIndicador, ...]:
     return tuple(
         DatosContratoIndicador(
             expediente=_expediente(contrato),
-            organo=contrato.cbc_contracting_authority_id or "",
+            organo=contrato.organo_cif or "",
             proveedor=_proveedor(contrato),
             adjudicatario=contrato.adjudicatario_nombre or "",
-            objeto=contrato.cbc_contract_object or "",
-            fecha_adjudicacion=contrato.cbc_issue_date or "",
-            categoria=contrato.tipo_contrato or "",
+            objeto=contrato.objeto or "",
+            fecha_adjudicacion=contrato.fecha_adjudicacion or "",
+            categoria=contrato.categoria_contrato or "",
             codigo_procedimiento=(
                 contrato.codigo_procedimiento_original
                 or contrato.codigo_procedimiento
                 or ""
             ),
-            etiqueta_procedimiento=contrato.etiqueta_codigo_procedimiento or "",
-            estado_procedimiento=contrato.estado_codigo_procedimiento or "",
+            etiqueta_procedimiento=contrato.etiqueta_procedimiento or "",
+            estado_procedimiento=contrato.estado_procedimiento or "",
             estado_adjudicacion=contrato.estado_adjudicacion or "",
             importe_adjudicado=(
                 contrato.importe_adjudicado_neto
                 if contrato.importe_adjudicado_neto is not None
-                else contrato.cbc_total_amount
+                else contrato.importe_adjudicado_reportado
             ),
             valor_estimado=contrato.valor_estimado,
             moneda=contrato.moneda or "",
             url_origen=contrato.url_origen or "",
-            versiones=tuple(getattr(contrato, "versiones", ())),
+            versiones=contrato.versiones,
         )
         for contrato in contratos
     )
 
 
-def _urls_origen(contratos) -> tuple[str, ...]:
+def _urls_origen(contratos: Iterable[Contrato]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(
         contrato.url_origen.strip()
         for contrato in contratos
@@ -121,18 +123,18 @@ def _urls_origen(contratos) -> tuple[str, ...]:
     ))
 
 
-def _organo_identificado(contrato) -> bool:
-    if not contrato.cbc_contracting_authority_id or not contrato.cbc_contracting_authority_valido:
+def _organo_identificado(contrato: Contrato) -> bool:
+    if not contrato.organo_cif or not contrato.organo_cif_valido:
         return False
     try:
-        CIF(contrato.cbc_contracting_authority_id)
+        CIF(contrato.organo_cif)
     except ValueError:
         return False
     return True
 
 
-def _organo_reportado(contrato) -> str:
-    return contrato.cbc_contracting_authority_id if _organo_identificado(contrato) else ""
+def _organo_reportado(contrato: Contrato) -> str:
+    return contrato.organo_cif if _organo_identificado(contrato) else ""
 
 
 @dataclass(frozen=True)
@@ -202,7 +204,7 @@ class EvaluadorIndicadoresRiesgo:
         if self._repeticiones_minimas < 1:
             raise ValueError("repeticiones_minimas debe ser mayor que cero")
 
-    def evaluar(self, contratos: list) -> list[IndicadorRiesgo]:
+    def evaluar(self, contratos: Sequence[Contrato]) -> list[IndicadorRiesgo]:
         contratos = self._deduplicar(contratos)
         indicadores: list[IndicadorRiesgo] = []
         indicadores.extend(self._evaluar_fraccionamiento(contratos))
@@ -238,14 +240,14 @@ class EvaluadorIndicadoresRiesgo:
         ))
         return indicadores
 
-    def _deduplicar(self, contratos: list) -> list:
-        unicos = {}
+    def _deduplicar(self, contratos: Sequence[Contrato]) -> list[Contrato]:
+        unicos: dict[tuple[str, bool, str, str, str], Contrato] = {}
         for contrato in contratos:
             identidad = (
-                contrato.cbc_contracting_authority_id,
-                contrato.cbc_contracting_authority_valido,
+                contrato.organo_cif,
+                contrato.organo_cif_valido,
                 _expediente(contrato),
-                contrato.identificador_lote,
+                contrato.lote,
                 _proveedor(contrato),
             )
             existente = unicos.get(identidad)
@@ -254,11 +256,13 @@ class EvaluadorIndicadoresRiesgo:
         return list(unicos.values())
 
     @staticmethod
-    def _adjudicado(contrato) -> bool:
+    def _adjudicado(contrato: Contrato) -> bool:
         return contrato.estado_adjudicacion in _RESULTADOS_ADJUDICACION
 
-    def _evaluar_fraccionamiento(self, contratos: list) -> list[IndicadorRiesgo]:
-        elegibles = []
+    def _evaluar_fraccionamiento(
+        self, contratos: list[Contrato]
+    ) -> list[IndicadorRiesgo]:
+        elegibles: list[Contrato] = []
         comparables = 0
         skipped_historical = 0
         estimated_below_threshold = 0
@@ -266,8 +270,8 @@ class EvaluadorIndicadoresRiesgo:
         for contract in contratos:
             if not self._adjudicado(contract):
                 continue
-            award_date = _fecha(contract.cbc_issue_date)
-            category = _categoria(contract.tipo_contrato)
+            award_date = _fecha(contract.fecha_adjudicacion)
+            category = _categoria(contract.categoria_contrato)
             if not _organo_identificado(contract) or not award_date or not category:
                 continue
             amount = (
@@ -292,12 +296,12 @@ class EvaluadorIndicadoresRiesgo:
                 approximate_below_threshold += 1
             elegibles.append(contract)
 
-        grupos: dict[tuple[str, str, str], list] = {}
+        grupos: dict[tuple[str, str, str], list[Contrato]] = {}
         for contrato in elegibles:
             grupos.setdefault(
                 (
-                    contrato.cbc_contracting_authority_id,
-                    _categoria(contrato.tipo_contrato),
+                    contrato.organo_cif,
+                    _categoria(contrato.categoria_contrato),
                     self._ambito_procedimiento(contrato),
                 ),
                 [],
@@ -307,14 +311,17 @@ class EvaluadorIndicadoresRiesgo:
         findings_by_subrule = {"3.1": 0, "3.2": 0}
         seen: set[tuple[str, ...]] = set()
         for (organo, categoria, ambito), grupo in grupos.items():
-            preparados = sorted(grupo, key=lambda c: _fecha(c.cbc_issue_date) or date.max)
+            preparados = sorted(
+                grupo,
+                key=lambda c: _fecha(c.fecha_adjudicacion) or date.max,
+            )
             for index, first in enumerate(preparados):
-                fecha_inicio = _fecha(first.cbc_issue_date)
+                fecha_inicio = _fecha(first.fecha_adjudicacion)
                 if fecha_inicio is None:
                     continue
                 candidatos = [first]
                 for other in preparados[index + 1:]:
-                    fecha_otro = _fecha(other.cbc_issue_date)
+                    fecha_otro = _fecha(other.fecha_adjudicacion)
                     if fecha_otro is None:
                         continue
                     dias = (fecha_otro - fecha_inicio).days
@@ -329,7 +336,10 @@ class EvaluadorIndicadoresRiesgo:
                     candidatos.append(other)
                     if len(candidatos) < 2:
                         continue
-                    fechas = [_fecha(item.cbc_issue_date) for item in candidatos]
+                    fechas = [
+                        _fecha(item.fecha_adjudicacion)
+                        for item in candidatos
+                    ]
                     threshold = self._umbral_acumulacion(categoria, ambito)
                     bases = [
                         (
@@ -356,7 +366,7 @@ class EvaluadorIndicadoresRiesgo:
                         else "3.2"
                     )
                     key = tuple(sorted(
-                        f"{_expediente(item)}::{item.identificador_lote}::{_proveedor(item)}"
+                        f"{_expediente(item)}::{item.lote}::{_proveedor(item)}"
                         for item in candidatos
                     ))
                     if key in seen:
@@ -457,18 +467,22 @@ class EvaluadorIndicadoresRiesgo:
             ))
         return found
 
-    def _similares(self, first, second) -> bool:
+    def _similares(self, first: Contrato, second: Contrato) -> bool:
         return bool(self._detalle_similitud(first, second))
 
-    def _detalle_similitud(self, first, second) -> str:
+    def _detalle_similitud(self, first: Contrato, second: Contrato) -> str:
         prefix = max(1, self._prefijo_cpv)
-        cpvs_first = {value[:prefix] for value in first.cpv_codes if len(value) >= prefix}
-        cpvs_second = {value[:prefix] for value in second.cpv_codes if len(value) >= prefix}
+        cpvs_first = {
+            value[:prefix] for value in first.codigos_cpv if len(value) >= prefix
+        }
+        cpvs_second = {
+            value[:prefix] for value in second.codigos_cpv if len(value) >= prefix
+        }
         shared_cpv = sorted(cpvs_first & cpvs_second)
         if shared_cpv:
             return f"prefijo CPV compartido {', '.join(shared_cpv)}"
-        text_first = self._normalizador.normalizar(first.cbc_contract_object or "")
-        text_second = self._normalizador.normalizar(second.cbc_contract_object or "")
+        text_first = self._normalizador.normalizar(first.objeto)
+        text_second = self._normalizador.normalizar(second.objeto)
         words_first = set(text_first.split())
         words_second = set(text_second.split())
         union = words_first | words_second
@@ -479,14 +493,16 @@ class EvaluadorIndicadoresRiesgo:
             return ""
         return (
             f"similitud de objeto {similarity:.2f}: "
-            f"{first.cbc_contract_object!r} / {second.cbc_contract_object!r}"
+            f"{first.objeto!r} / {second.objeto!r}"
         )
 
-    def _evaluar_concentracion(self, contratos: list) -> list[IndicadorRiesgo]:
-        groups: dict[tuple[str, int, str], list] = {}
+    def _evaluar_concentracion(
+        self, contratos: list[Contrato]
+    ) -> list[IndicadorRiesgo]:
+        groups: dict[tuple[str, int, str], list[Contrato]] = {}
         for contrato in contratos:
-            fecha = _fecha(contrato.cbc_issue_date)
-            category = _categoria(contrato.tipo_contrato)
+            fecha = _fecha(contrato.fecha_adjudicacion)
+            category = _categoria(contrato.categoria_contrato)
             if (
                 not self._adjudicado(contrato)
                 or not _organo_identificado(contrato)
@@ -496,7 +512,7 @@ class EvaluadorIndicadoresRiesgo:
             ):
                 continue
             groups.setdefault(
-                (contrato.cbc_contracting_authority_id, fecha.year, category),
+                (contrato.organo_cif, fecha.year, category),
                 [],
             ).append(contrato)
 
@@ -520,20 +536,17 @@ class EvaluadorIndicadoresRiesgo:
             if total <= 0:
                 continue
             comparable_groups += 1
-            by_supplier: dict[str, list] = {}
+            by_supplier: dict[str, list[Contrato]] = {}
             for contract in group:
                 supplier = _proveedor(contract)
                 if supplier and contract.cif_valido:
                     by_supplier.setdefault(supplier, []).append(contract)
             for supplier, awards in by_supplier.items():
-                supplier_total = sum(
-                    (
-                        amount
-                        for c in awards
-                        if (amount := _importe_adjudicado(c)) is not None
-                    ),
-                    Decimal("0"),
-                )
+                supplier_total = Decimal("0")
+                for award in awards:
+                    amount = _importe_adjudicado(award)
+                    if amount is not None:
+                        supplier_total += amount
                 share = supplier_total / total
                 if len(awards) >= minimum_awards and share >= minimum_share:
                     concentration_findings.append(IndicadorRiesgo(
@@ -645,10 +658,15 @@ class EvaluadorIndicadoresRiesgo:
             ))
         return found
 
-    def _evaluar_umbrales(self, contratos: list) -> list[IndicadorRiesgo]:
+    def _evaluar_umbrales(
+        self, contratos: list[Contrato]
+    ) -> list[IndicadorRiesgo]:
         threshold_findings = []
         repeated_findings = []
-        near: dict[tuple[str, str, int, str, str], list] = {}
+        near: dict[
+            tuple[str, str, int, str, str],
+            list[tuple[Contrato, Decimal, Decimal, str]],
+        ] = {}
         repeat_eligible_records = 0
         old_count = 0
         missing_date = 0
@@ -663,8 +681,8 @@ class EvaluadorIndicadoresRiesgo:
             if not _organo_identificado(contract):
                 missing_authority += 1
                 continue
-            award_date = _fecha(contract.cbc_issue_date)
-            category = _categoria(contract.tipo_contrato)
+            award_date = _fecha(contract.fecha_adjudicacion)
+            category = _categoria(contract.categoria_contrato)
             if award_date is None:
                 missing_date += 1
                 continue
@@ -856,17 +874,22 @@ class EvaluadorIndicadoresRiesgo:
             ))
         return found
 
-    def _evaluar_completitud(self, contratos: list) -> list[IndicadorRiesgo]:
+    def _evaluar_completitud(
+        self, contratos: list[Contrato]
+    ) -> list[IndicadorRiesgo]:
         found = []
         fields = (
-            ("tipo_contractual", lambda c: bool(_categoria(c.tipo_contrato))),
-            ("importe_adjudicado", lambda c: c.cbc_total_amount is not None),
-            ("fecha_adjudicacion", lambda c: _fecha(c.cbc_issue_date) is not None),
+            ("tipo_contractual", lambda c: bool(_categoria(c.categoria_contrato))),
+            (
+                "importe_adjudicado",
+                lambda c: c.importe_adjudicado_reportado is not None,
+            ),
+            ("fecha_adjudicacion", lambda c: _fecha(c.fecha_adjudicacion) is not None),
             ("organo_contratacion", lambda c: _organo_identificado(c)),
             ("adjudicatario", lambda c: bool(_proveedor(c) and c.cif_valido)),
             (
                 "codigo_procedimiento",
-                lambda c: c.estado_codigo_procedimiento == "reconocido",
+                lambda c: c.estado_procedimiento == "reconocido",
             ),
             ("estado_adjudicacion", lambda c: bool(c.estado_adjudicacion)),
         )
@@ -874,18 +897,15 @@ class EvaluadorIndicadoresRiesgo:
             missing = [name for name, check in fields if not check(contract)]
             if not missing:
                 continue
+            fecha = _fecha(contract.fecha_adjudicacion)
             found.append(IndicadorRiesgo(
                 regla="expediente_incompleto",
                 estado="INDICIO",
                 descripcion="Faltan campos esenciales o su clasificación es desconocida.",
                 organo=_organo_reportado(contract),
                 proveedor=_proveedor(contract),
-                periodo=(
-                    str(_fecha(contract.cbc_issue_date).year)
-                    if _fecha(contract.cbc_issue_date)
-                    else "desconocido"
-                ),
-                categoria=_categoria(contract.tipo_contrato) or "desconocido",
+                periodo=str(fecha.year) if fecha else "desconocido",
+                categoria=_categoria(contract.categoria_contrato) or "desconocido",
                 expedientes=(_expediente(contract),),
                 urls_origen=_urls_origen((contract,)),
                 contratos=_datos_contratos((contract,)),
@@ -911,7 +931,7 @@ class EvaluadorIndicadoresRiesgo:
             ))
         return found
 
-    def _evaluar_fechas(self, contratos: list) -> list[IndicadorRiesgo]:
+    def _evaluar_fechas(self, contratos: list[Contrato]) -> list[IndicadorRiesgo]:
         found = []
         evaluated = 0
         missing_comparisons = {
@@ -925,7 +945,7 @@ class EvaluadorIndicadoresRiesgo:
                 continue
             if not _organo_identificado(contract):
                 continue
-            award = _fecha(contract.cbc_issue_date)
+            award = _fecha(contract.fecha_adjudicacion)
             formal = _fecha(contract.fecha_formalizacion)
             start = _fecha(contract.fecha_inicio_ejecucion)
             end = _fecha(contract.fecha_fin_ejecucion)
@@ -973,7 +993,7 @@ class EvaluadorIndicadoresRiesgo:
                     organo=_organo_reportado(contract),
                     proveedor=_proveedor(contract),
                     periodo=str(award.year) if award else "desconocido",
-                    categoria=_categoria(contract.tipo_contrato) or "desconocido",
+                    categoria=_categoria(contract.categoria_contrato) or "desconocido",
                     expedientes=(_expediente(contract),),
                     urls_origen=_urls_origen((contract,)),
                     contratos=_datos_contratos((contract,)),
@@ -1018,7 +1038,9 @@ class EvaluadorIndicadoresRiesgo:
             ))
         return found
 
-    def _evaluar_modificaciones(self, contratos: list) -> list[IndicadorRiesgo]:
+    def _evaluar_modificaciones(
+        self, contratos: list[Contrato]
+    ) -> list[IndicadorRiesgo]:
         extension_records = sum(
             contract.numero_nodos_extension > 0 for contract in contratos
         )
@@ -1043,7 +1065,7 @@ class EvaluadorIndicadoresRiesgo:
             or ""
         ).strip()
         if (
-            contrato.estado_codigo_procedimiento == "reconocido"
+            contrato.estado_procedimiento == "reconocido"
             and codigo
             and codigo != "6"
         ):

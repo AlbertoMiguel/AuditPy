@@ -6,8 +6,10 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
+from ..mappers.contrato_mapper import contrato_desde_dto
 from ..ports.configuracion_port import ConfiguracionPort
 from ..ports.contrato_repository import ContratoDTO, ContratoRepository
+from ...domain.entities.contrato import Contrato
 from ...domain.specifications.reglas_fraccionamiento import (
     ReglaAnualNatural,
     ReglaFraccionamientoTemporal,
@@ -29,22 +31,6 @@ def _fecha(value: str) -> Optional[date]:
             return date.fromisoformat(value[:10])
         except ValueError:
             return None
-
-
-def _importe_heuristico(contrato: ContratoDTO) -> Optional[Decimal]:
-    if contrato.valor_estimado is not None:
-        return contrato.valor_estimado
-    if contrato.importe_adjudicado_neto is not None:
-        return contrato.importe_adjudicado_neto
-    return contrato.cbc_total_amount
-
-
-def _base_importe_heuristico(contrato: ContratoDTO) -> str:
-    if contrato.valor_estimado is not None:
-        return "valor estimado (base IVA según campo de origen)"
-    if contrato.importe_adjudicado_neto is not None:
-        return "importe adjudicado neto reportado"
-    return "importe adjudicado reportado (base IVA no verificada)"
 
 
 @dataclass
@@ -97,14 +83,23 @@ class GenerarInformeAlertasUseCase:
     def ejecutar(self) -> list[Alerta]:
         """Genera alertas con contratos y fuentes que permiten revisar el cálculo."""
         self._alertas.clear()
-        contratos = [
-            contrato
-            for contrato in self._repositorio.obtener_todos()
-            if contrato.es_contrato_menor
-            and _importe_heuristico(contrato) is not None
-            and (fecha := _fecha(contrato.cbc_issue_date)) is not None
-            and (self._periodo_anio is None or fecha.year == self._periodo_anio)
-        ]
+        contratos: list[Contrato] = []
+        dto_por_contrato: dict[int, ContratoDTO] = {}
+        for dto in self._repositorio.obtener_todos():
+            contrato = contrato_desde_dto(dto)
+            fecha = _fecha(contrato.fecha_adjudicacion)
+            if (
+                not contrato.es_contrato_menor
+                or contrato.importe_para_revision is None
+                or fecha is None
+                or (
+                    self._periodo_anio is not None
+                    and fecha.year != self._periodo_anio
+                )
+            ):
+                continue
+            contratos.append(contrato)
+            dto_por_contrato[id(contrato)] = dto
         logger.info(
             "Generando alertas sobre %s contratos menores elegibles del periodo %s",
             len(contratos),
@@ -122,9 +117,9 @@ class GenerarInformeAlertasUseCase:
             "fraccionamiento"
         ]
         dias_ventana = self._config.obtener_dias_ventana()
-        por_cif: dict[str, list[ContratoDTO]] = {}
+        por_cif: dict[str, list[Contrato]] = {}
         for contrato in contratos:
-            por_cif.setdefault(contrato.cbc_company_id, []).append(contrato)
+            por_cif.setdefault(contrato.proveedor_cif, []).append(contrato)
 
         regla_limite = ReglaLimite(
             umbral_servicios,
@@ -132,9 +127,11 @@ class GenerarInformeAlertasUseCase:
             vigente_desde=vigente_desde,
         )
         for contrato in contratos:
-            if not regla_limite.es_sospechoso(contrato):
+            importe = contrato.importe_para_revision
+            if importe is None or not regla_limite.es_sospechoso(contrato):
                 continue
-            fecha = _fecha(contrato.cbc_issue_date)
+            dto = dto_por_contrato[id(contrato)]
+            fecha = _fecha(contrato.fecha_adjudicacion)
             self._alertas.append(
                 Alerta(
                     tipo_regla="Indicador heurístico 1 - Proximidad al umbral",
@@ -142,22 +139,22 @@ class GenerarInformeAlertasUseCase:
                         f"Contrato menor {contrato.id} dentro de una banda configurable "
                         "de proximidad"
                     ),
-                    cif=contrato.cbc_company_id,
-                    importe=_importe_heuristico(contrato),
-                    objeto=contrato.cbc_contract_object,
+                    cif=contrato.proveedor_cif,
+                    importe=importe,
+                    objeto=contrato.objeto,
                     cif_valido=contrato.cif_valido,
                     adjudicatario_nombre=contrato.adjudicatario_nombre,
                     adjudicatario_cif=contrato.adjudicatario_cif,
                     anno=fecha.year if fecha else None,
-                    categoria=contrato.tipo_contrato,
-                    expedientes=(contrato.identificador_expediente or contrato.id,),
+                    categoria=contrato.categoria_contrato,
+                    expedientes=(contrato.expediente or contrato.id,),
                     urls_origen=(contrato.url_origen,) if contrato.url_origen else (),
-                    contratos_contribuyentes=(contrato,),
-                    base_calculo=_base_importe_heuristico(contrato),
+                    contratos_contribuyentes=(dto,),
+                    base_calculo=contrato.base_importe_para_revision,
                     detalle=(
-                        f"Importe: {_importe_heuristico(contrato):.2f} EUR "
-                        f"({_base_importe_heuristico(contrato)}); banda heurística: "
-                        f"{regla_limite.obtener_rango_sospechoso(contrato.tipo_contrato)} EUR; "
+                        f"Importe: {importe:.2f} EUR "
+                        f"({contrato.base_importe_para_revision}); banda heurística: "
+                        f"{regla_limite.obtener_rango_sospechoso(contrato.categoria_contrato)} EUR; "
                         "alerta de proximidad, no límite legal."
                     ),
                 )
@@ -178,18 +175,18 @@ class GenerarInformeAlertasUseCase:
                 contratos_cif,
                 cif,
             ):
-                fechas = [_fecha(c.cbc_issue_date) for c in contribuyentes]
-                categorias = {c.tipo_contrato for c in contribuyentes}
+                fechas = [_fecha(c.fecha_adjudicacion) for c in contribuyentes]
+                categorias = {c.categoria_contrato for c in contribuyentes}
                 prefijo_cpv = int(fraccionamiento_config["prefijo_cpv"])
                 cpvs_comunes = {
                     cpv[:prefijo_cpv]
-                    for cpv in (contribuyentes[0].cpv_codes or [])
+                    for cpv in contribuyentes[0].codigos_cpv
                     if len(cpv) >= prefijo_cpv
                 }
                 for contrato in contribuyentes[1:]:
                     prefijos = {
                         cpv[:prefijo_cpv]
-                        for cpv in (contrato.cpv_codes or [])
+                        for cpv in contrato.codigos_cpv
                         if len(cpv) >= prefijo_cpv
                     }
                     cpvs_comunes.intersection_update(prefijos)
@@ -207,7 +204,7 @@ class GenerarInformeAlertasUseCase:
                         ),
                         cif=cif,
                         importe=total,
-                        objeto=" || ".join(c.cbc_contract_object for c in contribuyentes),
+                        objeto=" || ".join(c.objeto for c in contribuyentes),
                         cif_valido=all(c.cif_valido for c in contribuyentes),
                         adjudicatario_nombre=" || ".join(
                             c.adjudicatario_nombre for c in contribuyentes if c.adjudicatario_nombre
@@ -216,26 +213,28 @@ class GenerarInformeAlertasUseCase:
                         anno=fechas[0].year if fechas and fechas[0] else None,
                         categoria=next(iter(categorias)) if len(categorias) == 1 else "mixto",
                         expedientes=tuple(
-                            c.identificador_expediente or c.id for c in contribuyentes
+                            c.expediente or c.id for c in contribuyentes
                         ),
                         urls_origen=tuple(c.url_origen for c in contribuyentes if c.url_origen),
-                        contratos_contribuyentes=contribuyentes,
+                        contratos_contribuyentes=tuple(
+                            dto_por_contrato[id(c)] for c in contribuyentes
+                        ),
                         base_calculo=(
                             "Suma heurística; las bases de cada importe se detallan por expediente."
                         ),
                         detalle=(
-                            f"Fechas: {primero.cbc_issue_date} a {ultimo.cbc_issue_date}; "
+                            f"Fechas: {primero.fecha_adjudicacion} a {ultimo.fecha_adjudicacion}; "
                             f"total heurístico: {total:.2f} EUR; referencia de acumulación: "
                             f"{limite:.2f} EUR; bases: "
                             + "; ".join(
-                                f"{c.identificador_expediente or c.id}="
-                                f"{_importe_heuristico(c):.2f} EUR "
-                                f"({_base_importe_heuristico(c)})"
+                                f"{c.expediente or c.id}="
+                                f"{c.importe_para_revision:.2f} EUR "
+                                f"({c.base_importe_para_revision})"
                                 for c in contribuyentes
                             )
                             + "; "
                             f"{coincidencia}; expedientes: "
-                            f"{', '.join(c.identificador_expediente or c.id for c in contribuyentes)}"
+                            f"{', '.join(c.expediente or c.id for c in contribuyentes)}"
                             "; configuración heurística: "
                             f"días={dias_ventana}, similitud de objeto>="
                             f"{float(fraccionamiento_config['similitud_objeto_minima']):.0%}, "
@@ -252,7 +251,7 @@ class GenerarInformeAlertasUseCase:
         )
         for cif, contratos_cif in por_cif.items():
             for resultado in regla_anual.es_sospechoso(contratos_cif, cif):
-                contribuyentes = resultado["contratos"]
+                contribuyentes = resultado.contratos
                 self._alertas.append(
                     Alerta(
                         tipo_regla="Indicador heurístico 3 - Acumulación anual",
@@ -261,34 +260,33 @@ class GenerarInformeAlertasUseCase:
                             "requiere revisión"
                         ),
                         cif=cif,
-                        importe=resultado["importe"],
+                        importe=resultado.importe,
                         cif_valido=all(c.cif_valido for c in contribuyentes),
                         adjudicatario_cif=cif,
-                        anno=resultado["anno"],
-                        categoria=resultado["categoria"],
+                        anno=resultado.anno,
+                        categoria=resultado.categoria,
                         expedientes=tuple(
-                            c.identificador_expediente or c.id for c in contribuyentes
+                            c.expediente or c.id for c in contribuyentes
                         ),
                         urls_origen=tuple(c.url_origen for c in contribuyentes if c.url_origen),
-                        contratos_contribuyentes=contribuyentes,
+                        contratos_contribuyentes=tuple(
+                            dto_por_contrato[id(c)] for c in contribuyentes
+                        ),
                         base_calculo=(
                             "Suma anual heurística; las bases de cada importe se detallan por expediente."
                         ),
                         detalle=(
-                            f"Año: {resultado['anno']}; categoría: {resultado['categoria']}; "
-                            f"total heurístico: {resultado['importe']:.2f} EUR; "
-                            f"referencia de acumulación: {resultado['limite']:.2f} EUR; "
+                            f"Año: {resultado.anno}; categoría: {resultado.categoria}; "
+                            f"total heurístico: {resultado.importe:.2f} EUR; "
+                            f"referencia de acumulación: {resultado.limite:.2f} EUR; "
                             f"bases: "
                             + "; ".join(
-                                f"{c.identificador_expediente or c.id}="
-                                f"{_importe_heuristico(c):.2f} EUR ({base})"
-                                for c, base in zip(
-                                    contribuyentes,
-                                    resultado["bases"],
-                                )
+                                f"{c.expediente or c.id}="
+                                f"{c.importe_para_revision:.2f} EUR ({base})"
+                                for c, base in zip(contribuyentes, resultado.bases)
                             )
                             + "; expedientes: "
-                            f"{', '.join(c.identificador_expediente or c.id for c in contribuyentes)}"
+                            f"{', '.join(c.expediente or c.id for c in contribuyentes)}"
                             "; no es una conclusión de fraccionamiento o ilegalidad."
                         ),
                     )

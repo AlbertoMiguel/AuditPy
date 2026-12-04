@@ -2,7 +2,14 @@
 
 if __name__ == "__main__":
     import sys
+    from pathlib import Path
 
+    tests_directory = next(
+        parent
+        for parent in Path(__file__).resolve().parents
+        if parent.name == "tests"
+    )
+    sys.path.insert(0, str(tests_directory))
     from conftest import PROJECT_ROOT
 
     sys.path.insert(0, str(PROJECT_ROOT))

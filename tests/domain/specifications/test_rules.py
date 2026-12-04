@@ -5,7 +5,14 @@ from decimal import Decimal
 
 if __name__ == "__main__":
     import sys
+    from pathlib import Path
 
+    tests_directory = next(
+        parent
+        for parent in Path(__file__).resolve().parents
+        if parent.name == "tests"
+    )
+    sys.path.insert(0, str(tests_directory))
     from conftest import PROJECT_ROOT
 
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -16,18 +23,18 @@ from src.domain.specifications.reglas_fraccionamiento import (
     ReglaAnualNatural,
     UmbralConfig,
 )
-from src.application.ports.contrato_repository import ContratoDTO
+from src.domain.entities.contrato import Contrato
 
 
 def _dto(id_, cif, amount, date, obj, cpv=None, tipo="servicios"):
-    return ContratoDTO(
+    return Contrato(
         id=id_,
-        cbc_company_id=cif,
-        cbc_total_amount=amount,
-        cbc_issue_date=date,
-        cbc_contract_object=obj,
-        cpv_codes=cpv or [],
-        tipo_contrato=tipo,
+        proveedor_cif=cif,
+        importe_adjudicado_reportado=amount,
+        fecha_adjudicacion=date,
+        objeto=obj,
+        codigos_cpv=cpv or [],
+        categoria_contrato=tipo,
         es_contrato_menor=True,
     )
 
@@ -129,7 +136,7 @@ def test_regla_fraccionamiento_temporal():
     assert pares[0][1].id == "C2"
 
     # fuera de ventana -> no sospechoso
-    contratos[1].cbc_issue_date = "2024-06-01"
+    contratos[1].fecha_adjudicacion = "2024-06-01"
     assert regla.es_sospechoso(contratos, "P1") == []
 
     # CIF distinto -> no sospechoso
@@ -162,8 +169,8 @@ def test_fraccionamiento_no_compara_un_expediente_consigo_mismo():
     )
     primero = _dto("ANN-1", "P1", 14500, "2024-01-10", "limpieza", ["50200000"])
     segundo = _dto("ANN-2", "P1", 14500, "2024-01-20", "limpieza", ["50200000"])
-    primero.identificador_expediente = "EXP-1"
-    segundo.identificador_expediente = "EXP-1"
+    primero.expediente = "EXP-1"
+    segundo.expediente = "EXP-1"
 
     assert regla.es_sospechoso([primero, segundo], "P1") == []
 
@@ -216,9 +223,9 @@ def test_regla_anual_natural():
     alertas = regla.es_sospechoso(contratos, "P1")
     # 14500+12300+10000 = 36800 > 15000
     assert len(alertas) == 1
-    assert alertas[0]["anno"] == 2024
-    assert alertas[0]["importe"] == 36800.0
-    assert alertas[0]["limite"] == 15000.0
+    assert alertas[0].anno == 2024
+    assert alertas[0].importe == Decimal("36800")
+    assert alertas[0].limite == Decimal("15000")
 
     # debajo del umbral -> sin alerta
     contratos_bajos = [
@@ -265,8 +272,8 @@ def test_acumulado_anual_heuristico_prefiere_valor_estimado_y_expone_base():
     )
 
     assert len(alertas) == 1
-    assert alertas[0]["importe"] == Decimal("16000")
-    assert alertas[0]["bases"] == (
+    assert alertas[0].importe == Decimal("16000")
+    assert alertas[0].bases == (
         "valor estimado (base IVA según campo de origen)",
         "valor estimado (base IVA según campo de origen)",
     )

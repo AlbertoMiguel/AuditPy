@@ -5,9 +5,6 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 
-from src.utils.normalizers import normalize_cif
-
-
 logger = logging.getLogger(__name__)
 
 
@@ -28,8 +25,10 @@ class CIF:
 
     @staticmethod
     def normalize(valor: Optional[str]) -> str:
-        """Normaliza un CIF delegando en `normalize_cif` del módulo util."""
-        return normalize_cif(valor)
+        """Elimina separadores y normaliza un identificador fiscal."""
+        if valor is None:
+            return ""
+        return re.sub(r"[^A-Za-z0-9]", "", str(valor)).upper().strip()
 
     @staticmethod
     def _es_cif_valido(cif: str) -> bool:

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from src.application.ports.contrato_repository import ContratoDTO
+from src.application.mappers.contrato_mapper import contrato_desde_dto
 from src.application.usecases.generar_informe_alertas_usecase import (
     GenerarInformeAlertasUseCase,
 )
@@ -15,6 +16,7 @@ from src.application.usecases.generar_informe_indicadores_riesgo_usecase import 
 from src.domain.specifications.indicadores_riesgo import IndicadorRiesgo
 from src.domain.specifications.reglas_fraccionamiento import (
     ReglaFraccionamientoTemporal,
+    UmbralConfig,
 )
 from src.infrastructure.adapters.configuracion_impl import ConfiguracionImpl
 from src.infrastructure.adapters.placsp_atom_parser import PlacspAtomParser
@@ -66,7 +68,7 @@ def test_invariante_sin_autoemparejamiento_regla_temporal():
     from datetime import date
 
     # Crear dos contratos del mismo expediente con fechas distintas
-    contrato1 = ContratoDTO(
+    contrato1_dto = ContratoDTO(
         id="EXP-1",
         cbc_company_id="A12345678",
         cbc_total_amount=14000.0,
@@ -84,7 +86,7 @@ def test_invariante_sin_autoemparejamiento_regla_temporal():
         fecha_actualizacion="2025-01-10T10:00:00Z",
         importe_adjudicado_neto=14000.0,
     )
-    contrato2 = ContratoDTO(
+    contrato2_dto = ContratoDTO(
         id="EXP-1",
         cbc_company_id="A12345678",
         cbc_total_amount=14000.0,
@@ -103,14 +105,16 @@ def test_invariante_sin_autoemparejamiento_regla_temporal():
         importe_adjudicado_neto=14000.0,
     )
 
+    contrato1 = contrato_desde_dto(contrato1_dto)
+    contrato2 = contrato_desde_dto(contrato2_dto)
     regla = ReglaFraccionamientoTemporal(
         dias_ventana=90,
-        umbral_servicios=__import__("src.domain.specifications.reglas_fraccionamiento", fromlist=["UmbralConfig"]).UmbralConfig(
+        umbral_servicios=UmbralConfig(
             limite_inferior=14000.0,
             limite_superior=14999.99,
             acumulado_anual=15000.0,
         ),
-        umbral_obras=__import__("src.domain.specifications.reglas_fraccionamiento", fromlist=["UmbralConfig"]).UmbralConfig(
+        umbral_obras=UmbralConfig(
             limite_inferior=38000.0,
             limite_superior=39999.99,
             acumulado_anual=40000.0,
