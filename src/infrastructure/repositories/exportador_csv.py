@@ -4,7 +4,7 @@ import csv
 import logging
 from typing import List
 from pathlib import Path
-from ...application.usecases.generar_informe_alertas_usecase import Alerta
+from ...application.models.alerta import Alerta
 from ...utils.versiones import serializar_versiones
 
 logger = logging.getLogger(__name__)

@@ -6,66 +6,38 @@
 
 ```
 AuditPy/
-├── README.md
 ├── config/
-│   └── config.yaml
+│   ├── config.yaml
+│   └── cpv_mapping.yaml
+├── data/                       # Fuentes y caché PLACSP
+├── reports/                    # Informes generados
 ├── src/
-│   ├── domain/
-│   │   ├── __init__.py
-│   │   ├── entities/
-│   │   │   ├── __init__.py
-│   │   │   ├── contrato.py
-│   │   │   ├── adjudicatario.py
-│   │   │   └── organo_contratacion.py
-│   │   ├── valueobjects/
-│   │   │   ├── __init__.py
-│   │   │   ├── cif.py
-│   │   │   ├── importe.py
-│   │   │   ├── fecha.py
-│   │   │   └── normalizador_texto.py
-│   │   ├── exceptions/
-│   │   │   ├── __init__.py
-│   │   │   └── domain_exceptions.py
-│   │   └── specifications/
-│   │       ├── __init__.py
-│   │       ├── reglas_fraccionamiento.py
-│   │       └── indicadores_riesgo.py
+│   ├── domain/                 # Entidades, value objects y reglas
 │   ├── application/
-│   │   ├── __init__.py
-│   │   ├── usecases/
-│   │   │   ├── __init__.py
-│   │   │   ├── analizar_xml_usecase.py
-│   │   │   ├── generar_informe_alertas_usecase.py
-│   │   │   └── generar_informe_indicadores_riesgo_usecase.py
-│   │   └── ports/
-│   │       ├── __init__.py
-│   │       ├── contrato_repository.py
-│   │       └── configuracion_port.py
+│   │   ├── mappers/
+│   │   ├── models/             # Modelos de aplicación, como Alerta
+│   │   ├── ports/
+│   │   └── usecases/
 │   ├── infrastructure/
-│   │   ├── __init__.py
-│   │   ├── adapters/
-│   │   │   ├── __init__.py
-│   │   │   ├── xml_stream_parser.py
-│   │   │   ├── placsp_atom_parser.py
-│   │   │   └── configuracion_impl.py
-│   │   └── repositories/
-│   │       ├── __init__.py
-│   │       ├── contrato_memory_repository.py
-│   │       ├── exportador_csv.py
-│   │       └── exportador_indicadores_riesgo_csv.py
-│   └── main.py
+│   │   ├── adapters/           # Parsers, configuración y pipeline PLACSP
+│   │   └── repositories/       # Repositorios y exportadores
+│   ├── utils/                  # Utilidades de compatibilidad
+│   └── main.py                 # CLI y composición de dependencias
 ├── tests/
-│   ├── test_placsp_atom_parser.py
-│   ├── test_rules.py
-│   ├── test_usecase_alertas.py
-│   └── ...
+│   ├── architecture/
+│   ├── domain/
+│   ├── application/
+│   ├── infrastructure/
+│   └── integration/
 ├── scripts/
-│   └── download_and_filter_placsp.py
-└── reports/
-    ├── indicadores_riesgo_<año>.csv
-    ├── alertas_<año>.csv
-    └── resumen_auditoria_<año>.json
+│   └── download_and_filter_placsp.py  # Fachada de compatibilidad PLACSP
+├── requirements.txt
+└── pytest.ini
 ```
+
+`src/main.py` compone los casos de uso y adaptadores. El pipeline PLACSP está
+implementado en `src/infrastructure/adapters/placsp_pipeline.py`; el script de
+`scripts/` conserva la interfaz de compatibilidad.
 
 ### Indicadores heurísticos de alertas de contratos menores
 
@@ -163,9 +135,13 @@ no sustituye la validación jurídica.
 ```bash
 cd d:\AuditPy
 python -m pip install -r requirements.txt
-python -m pytest
+python -m pytest -q
 python -m src.main
 ```
+
+La suite incluye `tests/architecture/test_layer_dependencies.py`, que verifica
+estáticamente con AST las dependencias entre capas y no requiere herramientas
+adicionales.
 
 Para procesar los datos mensuales PLACSP descargados o disponibles en `data/`:
 

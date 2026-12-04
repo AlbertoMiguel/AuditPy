@@ -14,8 +14,12 @@ Opción:
 
 import logging
 import argparse
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from src.application.ports.configuracion_port import ConfiguracionPort
+from src.application.ports.contrato_repository import ContratoRepository
+from src.application.ports.placsp_pipeline_port import PlacspPipelinePort
 from src.infrastructure.adapters.xml_stream_parser import XMLStreamParser
 from src.infrastructure.adapters.configuracion_impl import ConfiguracionImpl
 from src.infrastructure.repositories.contrato_memory_repository import ContratoMemoryRepository
@@ -34,7 +38,6 @@ from src.infrastructure.repositories.exportador_visor_indicadores_riesgo_html im
 
 
 import colorama
-colorama.init(autoreset=True)
 
 class ColoredFormatter(logging.Formatter):
     COLORS = {
@@ -51,42 +54,68 @@ class ColoredFormatter(logging.Formatter):
         record.levelname = f"{color}{record.levelname}{self.RESET}"
         return super().format(record)
 
-# Configurar logging
-handler = logging.StreamHandler()
-handler.setFormatter(ColoredFormatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s'))
-logging.basicConfig(level=logging.INFO, handlers=[handler])
 logger = logging.getLogger(__name__)
 
 
-def main():
-    """Orquesta la ejecución completa del sistema de auditoría."""
+def configure_logging() -> None:
+    """Configura color y salida de logs solo cuando se ejecuta la CLI."""
+    colorama.init(autoreset=True)
+    handler = logging.StreamHandler()
+    handler.setFormatter(
+        ColoredFormatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        )
+    )
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
 
-    # parsear args simples
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Analiza las opciones de la CLI sin ejecutar el flujo de auditoría."""
     parser_args = argparse.ArgumentParser(add_help=False)
     parser_args.add_argument('--placsp-year', type=int, help='Año para descargar y procesar PLACSP (ej. 2025)')
     parser_args.add_argument('--all-year', type=int, help='Alias de --placsp-year')
     parser_args.add_argument('--dry-run', action='store_true', help='Modo validación: ejecuta sin exportar/sobrescribir informes')
     parser_args.add_argument('--incremental', action='store_true', help='Modo incremental: reutiliza caché de extracción cuando sea posible')
     parser_args.add_argument('--limpiar-cache', action='store_true', help='Limpia la caché persistente de contratos extraídos')
-    parsed, _ = parser_args.parse_known_args()
-    placsp_year = parsed.placsp_year or parsed.all_year
-    dry_run = parsed.dry_run
-    incremental = parsed.incremental
-    limpiar_cache = parsed.limpiar_cache
+    parsed, _ = parser_args.parse_known_args(argv)
+    return parsed
+
+
+def run_application(
+    options: argparse.Namespace,
+    *,
+    config_factory: Callable[[str], ConfiguracionPort] | None = None,
+    placsp_pipeline: PlacspPipelinePort | None = None,
+    auditoria_exporter: (
+        Callable[[ContratoRepository, ConfiguracionPort, str], Path] | None
+    ) = None,
+) -> int:
+    """Coordina los casos de uso y adaptadores ya compuestos por la aplicación."""
+    config_factory = config_factory or ConfiguracionImpl
+    placsp_year = options.placsp_year or options.all_year
+    dry_run = options.dry_run
+    limpiar_cache = options.limpiar_cache
 
     if limpiar_cache:
-        import shutil
-        config_path = Path(__file__).resolve().parents[1] / "config" / "config.yaml"
-        config = ConfiguracionImpl(str(config_path))
-        cache_dir = Path(config.obtener_cache_persistente())
-        if not cache_dir.is_absolute():
-            cache_dir = Path(__file__).resolve().parents[1] / cache_dir
-        if cache_dir.exists():
-            shutil.rmtree(cache_dir)
-            logger.info(f"Caché persistente eliminada: {cache_dir}")
-        else:
-            logger.info(f"No existe caché persistente en: {cache_dir}")
-        return 0
+        try:
+            config_path = Path(__file__).resolve().parents[1] / "config" / "config.yaml"
+            config = config_factory(str(config_path))
+            from src.infrastructure.adapters.placsp_cache import (
+                limpiar_cache_persistente,
+            )
+
+            cache_dir, removed = limpiar_cache_persistente(
+                config,
+                Path(__file__).resolve().parents[1],
+            )
+            if removed:
+                logger.info(f"Caché persistente eliminada: {cache_dir}")
+            else:
+                logger.info(f"No existe caché persistente en: {cache_dir}")
+            return 0
+        except Exception as error:
+            logger.exception("No se pudo limpiar la caché persistente: %s", error)
+            return 1
 
     logger.info("=" * 60)
     logger.info("Sistema de Auditoría Fiscal - Inicio")
@@ -96,7 +125,7 @@ def main():
         # 1. Cargar configuración
         logger.info("Cargando configuración...")
         config_path = Path(__file__).resolve().parents[1] / "config" / "config.yaml"
-        config = ConfiguracionImpl(str(config_path))
+        config = config_factory(str(config_path))
 
         # 2. Crear componentes
         parser = XMLStreamParser(encoding=config.obtener_encoding())
@@ -113,20 +142,31 @@ def main():
         if placsp_year:
             logger.info(f"Iniciando pipeline PLACSP para el año {placsp_year}")
             try:
-                from scripts.download_and_filter_placsp import run_year as run_placsp_year
-                from scripts.download_and_filter_placsp import export_auditoria
-                resultado_placsp = run_placsp_year(
+                if placsp_pipeline is None:
+                    from src.infrastructure.adapters.placsp_pipeline import (
+                        PlacspPipelineAdapter,
+                    )
+
+                    placsp_pipeline = PlacspPipelineAdapter()
+                if auditoria_exporter is None:
+                    from src.infrastructure.repositories.exportador_auditoria_placsp import (
+                        export_auditoria,
+                    )
+
+                    auditoria_exporter = export_auditoria
+                resultado_placsp = placsp_pipeline.ejecutar(
                     int(placsp_year),
                     config_path=str(config_path),
                 )
                 repo_placsp = resultado_placsp.repositorio
                 errores_pipeline = resultado_placsp.errores
-                if repo_placsp.obtener_count():
-                    for c in repo_placsp.obtener_todos():
+                contratos_placsp = repo_placsp.obtener_todos()
+                if contratos_placsp:
+                    for c in contratos_placsp:
                         repositorio.guardar(c)
-                    logger.info("Contratos PLACSP cargados: %s", repo_placsp.obtener_count())
+                    logger.info("Contratos PLACSP cargados: %s", len(contratos_placsp))
                     if not dry_run:
-                        ruta_auditoria = export_auditoria(
+                        ruta_auditoria = auditoria_exporter(
                             repo_placsp,
                             config,
                             f"auditoria_{placsp_year}_contratos.csv",
@@ -136,7 +176,7 @@ def main():
                         logger.info("Modo dry-run: se omiten las exportaciones de contratos.")
                 else:
                     if not dry_run:
-                        export_auditoria(
+                        auditoria_exporter(
                             repo_placsp,
                             config,
                             f"auditoria_{placsp_year}_contratos.csv",
@@ -240,6 +280,12 @@ def main():
     except Exception as e:
         logger.error(f"Error fatal: {e}", exc_info=True)
         return 1
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Punto de entrada CLI; delega el trabajo tras parsear argumentos."""
+    configure_logging()
+    return run_application(parse_args(argv))
 
 
 if __name__ == "__main__":

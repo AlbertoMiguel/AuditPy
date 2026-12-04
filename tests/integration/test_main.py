@@ -1,9 +1,8 @@
 import csv
-import sys
-import types
+from types import SimpleNamespace
 
 from src.infrastructure.repositories.contrato_memory_repository import ContratoMemoryRepository
-from src.main import main
+from src.main import parse_args, run_application
 
 
 class EmptyConfig:
@@ -74,25 +73,27 @@ class EmptyConfig:
 
 def test_main_emits_empty_reports_when_year_has_no_eligible_contracts(
     tmp_path,
-    monkeypatch,
 ):
-    import src.main as main_module
-
     config = EmptyConfig(tmp_path)
-    monkeypatch.setattr(main_module, "ConfiguracionImpl", lambda _path: config)
-
     repo = ContratoMemoryRepository()
-    placsp_module = types.ModuleType("scripts.download_and_filter_placsp")
-    placsp_module.run_year = lambda year, config_path: types.SimpleNamespace(
-        repositorio=repo,
-        errores=[],
-        resumen_path=tmp_path / f"resumen_auditoria_{year}.json",
-    )
-    placsp_module.export_auditoria = lambda _repo, _config, name: tmp_path / name
-    monkeypatch.setitem(sys.modules, "scripts.download_and_filter_placsp", placsp_module)
-    monkeypatch.setattr(sys, "argv", ["auditpy", "--placsp-year", "2025"])
+    options = parse_args(["--placsp-year", "2025"])
 
-    assert main() == 0
+    class FakePipeline:
+        def ejecutar(self, year, config_path):
+            return SimpleNamespace(
+                repositorio=repo,
+                errores=[],
+                resumen_path=tmp_path / f"resumen_auditoria_{year}.json",
+            )
+
+    status = run_application(
+        options,
+        config_factory=lambda _path: config,
+        placsp_pipeline=FakePipeline(),
+        auditoria_exporter=lambda _repo, _config, name: tmp_path / name,
+    )
+
+    assert status == 0
 
     for filename in ("alertas.csv", "alertas_2025.csv"):
         with (tmp_path / filename).open(encoding="utf-8-sig", newline="") as file:
@@ -118,3 +119,36 @@ def test_main_emits_empty_reports_when_year_has_no_eligible_contracts(
         assert "Expedientes incompletos" in html
         assert 'data-tab-category="EXPEDIENTE_INCOMPLETO"' in html
         assert f'href="{csv_filename}"' in html
+
+
+def test_parse_args_preserves_year_aliases_and_mode_flags():
+    options = parse_args(
+        [
+            "--all-year",
+            "2024",
+            "--dry-run",
+            "--incremental",
+            "--limpiar-cache",
+            "--other-option",
+        ]
+    )
+
+    assert options.all_year == 2024
+    assert options.dry_run
+    assert options.incremental
+    assert options.limpiar_cache
+
+
+def test_pipeline_failure_returns_nonzero_with_injected_ports(tmp_path):
+    class FakePipeline:
+        def ejecutar(self, year, config_path):
+            raise RuntimeError("fallo de descarga")
+
+    status = run_application(
+        parse_args(["--placsp-year", "2025"]),
+        config_factory=lambda _path: EmptyConfig(tmp_path),
+        placsp_pipeline=FakePipeline(),
+        auditoria_exporter=lambda _repo, _config, name: tmp_path / name,
+    )
+
+    assert status == 1

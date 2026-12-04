@@ -1,7 +1,10 @@
 import io
 import logging
+import re
 
-from scripts import download_and_filter_placsp as placsp
+import pytest
+
+from src.infrastructure.adapters import placsp_pipeline as placsp
 
 
 class TTYBuffer(io.StringIO):
@@ -145,3 +148,27 @@ def test_atom_parse_state_is_set_before_parser_runs(monkeypatch, tmp_path):
         "procesando_xml": str(path),
         "parseando_atom": str(path),
     }
+
+
+def test_process_xml_file_raises_with_source_context_on_parser_failure(
+    monkeypatch,
+    tmp_path,
+):
+    from src.infrastructure.adapters import xml_stream_parser
+
+    path = tmp_path / "broken.xml"
+
+    class FailedParser:
+        def parsear_streaming(self, _source):
+            raise OSError("invalid XML")
+
+    monkeypatch.setattr(
+        xml_stream_parser,
+        "XMLStreamParser",
+        lambda **_kwargs: FailedParser(),
+    )
+
+    with pytest.raises(RuntimeError, match=re.escape(str(path))) as error:
+        placsp.process_xml_file(path)
+
+    assert isinstance(error.value.__cause__, OSError)

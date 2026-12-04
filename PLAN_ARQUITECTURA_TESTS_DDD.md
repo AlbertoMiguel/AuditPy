@@ -180,51 +180,95 @@ y los mecanismos de infraestructura.
 **Objetivo:** conservar `main.py` como punto de entrada/composición y evitar
 que los casos de uso dependan de detalles concretos.
 
-- [ ] Identificar qué lógica de `src/main.py` es composición y qué lógica es
+- [x] Identificar qué lógica de `src/main.py` es composición y qué lógica es
   interfaz CLI, coordinación de aplicación o salida de informes.
-- [ ] Mantener la creación de adaptadores concretos en el punto de composición;
+- [x] Mantener la creación de adaptadores concretos en el punto de composición;
   pasar dependencias a los casos de uso mediante puertos.
-- [ ] Separar el análisis de argumentos CLI de la lógica invocable por tests y
+- [x] Separar el análisis de argumentos CLI de la lógica invocable por tests y
   otros adaptadores, preservando las opciones existentes.
-- [ ] Revisar el acoplamiento entre `main.py` y
+- [x] Revisar el acoplamiento entre `main.py` y
   `scripts/download_and_filter_placsp.py`.
-- [ ] Definir límites para descarga, caché, procesamiento y exportación PLACSP;
+- [x] Definir límites para descarga, caché, procesamiento y exportación PLACSP;
   ubicar cada responsabilidad en aplicación o infraestructura según su
   naturaleza.
-- [ ] Migrar el flujo PLACSP en pasos pequeños, sin duplicar lógica entre
+- [x] Migrar el flujo PLACSP en pasos pequeños, sin duplicar lógica entre
   `scripts/` y `src/`.
-- [ ] Mantener la política de errores explícita: registrar o devolver fallos
+- [x] Mantener la política de errores explícita: registrar o devolver fallos
   con contexto útil, sin resultados de éxito ficticios.
+
+**Decisiones de implementación**
+
+- `parse_args` separa la lectura de opciones de `run_application`, que se puede
+  invocar con fábricas y puertos sustitutos. `main` queda como entrada CLI y
+  configura el logging solo al ejecutarse.
+- `PlacspPipelinePort` define el límite de aplicación; `PlacspPipelineAdapter`
+  realiza descarga, extracción/caché y procesamiento con adaptadores de
+  infraestructura. `scripts/download_and_filter_placsp.py` queda como fachada
+  de compatibilidad sin duplicar la implementación.
+- La limpieza de caché es una operación de infraestructura y los exportadores
+  de auditoría CSV y resumen JSON viven en `infrastructure/repositories/`.
+  El parser compartido del pipeline recibe la configuración existente para
+  conservar sus estadísticas y la codificación definida.
+- Los fallos al procesar un fichero ya no se convierten en un repositorio vacío:
+  se propagan con la ruta como contexto, el pipeline los incluye en su resultado
+  y la CLI termina con código distinto de cero.
+
+**Deuda conservada**
+
+`--incremental` sigue reconocido para no cambiar la interfaz, pero no activa un
+salto del reprocesamiento. El código previo tenía esa rama deshabilitada; no se
+reactivó porque omitir la lectura de los XML sin un caché de contratos
+persistente produciría resultados incompletos.
 
 **Criterios de aceptación**
 
-- Los casos de uso se pueden probar con dobles de sus puertos, sin invocar
+- [x] Los casos de uso se pueden probar con dobles de sus puertos, sin invocar
   parsers, repositorios o servicios externos concretos.
-- Las opciones actuales de CLI y los formatos de salida siguen funcionando.
-- Los tests de integración cubren el ensamblado real de adaptadores y los
+- [x] Las opciones actuales de CLI y los formatos de salida siguen funcionando.
+- [x] Los tests de integración cubren el ensamblado real de adaptadores y los
   errores importantes del flujo.
 
 ## Fase 5 — Alinear documentación y dependencias
 
 **Objetivo:** que la documentación y la instalación describan la estructura
-real y el modo soportado de validar el proyecto.
+real y el modo soportado de validar el proyecto. Añadir también una prueba de
+arquitectura que evite regresiones en la dirección de dependencias.
 
-- [ ] Actualizar el árbol y las descripciones de `README.md` y
+- [x] Actualizar el árbol y las descripciones de `README.md` y
   `ESTRUCTURA_COMPLETA.md` después de completar las fases anteriores.
-- [ ] Eliminar de la documentación referencias a módulos o entidades que no
+- [x] Eliminar de la documentación referencias a módulos o entidades que no
   existan, o implementarlos solo si el alcance está aprobado.
-- [ ] Revisar `requirements.txt` y quitar declaraciones redundantes de
+- [x] Revisar `requirements.txt` y quitar declaraciones redundantes de
   dependencias de test.
-- [ ] Documentar un comando canónico para ejecutar tests desde la raíz.
-- [ ] No añadir herramientas de formato, lint o tipos como requisito hasta
+- [x] Documentar un comando canónico para ejecutar tests desde la raíz.
+- [x] Añadir `tests/architecture/test_layer_dependencies.py` usando AST y la
+  biblioteca estándar, sin incorporar dependencias de arquitectura.
+- [x] Comprobar que dominio no importe aplicación/infraestructura; aplicación
+  no importe infraestructura; infraestructura solo consuma puertos/modelos de
+  aplicación y no casos de uso; y ninguna capa importe `main.py` o `scripts/`.
+- [x] Probar la resolución de imports relativos para evitar falsos negativos en
+  la comprobación estática.
+- [x] No añadir herramientas de formato, lint o tipos como requisito hasta
   acordar sus reglas y comprobar que son compatibles con el código actual.
+
+**Decisiones de implementación**
+
+- `Alerta` se ha ubicado en `application/models/`: los exportadores dependen
+  del modelo de salida, no del módulo de un caso de uso. El caso de uso lo
+  importa desde ese paquete, conservando el acceso al símbolo existente.
+- El test de arquitectura analiza los imports de `src/` con AST. Permite a
+  infraestructura depender de `application/ports` y `application/models`,
+  pero no de casos de uso o mappers; también verifica la resolución de imports
+  relativos y prueba explícitamente ejemplos permitidos y prohibidos.
 
 **Criterios de aceptación**
 
-- Los árboles de directorios documentados coinciden con el repositorio.
-- La instalación y el comando de tests están descritos sin ambigüedad.
-- No se añaden dependencias de runtime para resolver necesidades exclusivas de
-  desarrollo.
+- [x] Los árboles de directorios documentados coinciden con el repositorio.
+- [x] La instalación y el comando de tests están descritos sin ambigüedad.
+- [x] El test de arquitectura detecta imports que violen las reglas y pasa con
+  las dependencias actuales.
+- [x] No se añaden dependencias de runtime para resolver necesidades
+  exclusivas de desarrollo.
 
 ## Validación final
 

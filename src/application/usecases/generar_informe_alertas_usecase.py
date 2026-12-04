@@ -1,12 +1,12 @@
 """Caso de uso: generar indicios auditables a partir de contratos menores."""
 
 import logging
-from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
 from ..mappers.contrato_mapper import contrato_desde_dto
+from ..models.alerta import Alerta
 from ..ports.configuracion_port import ConfiguracionPort
 from ..ports.contrato_repository import ContratoDTO, ContratoRepository
 from ...domain.entities.contrato import Contrato
@@ -16,7 +16,6 @@ from ...domain.specifications.reglas_fraccionamiento import (
     ReglaLimite,
     UmbralConfig,
 )
-from ...domain.valueobjects.version_expediente import VersionExpediente
 
 logger = logging.getLogger(__name__)
 
@@ -31,39 +30,6 @@ def _fecha(value: str) -> Optional[date]:
             return date.fromisoformat(value[:10])
         except ValueError:
             return None
-
-
-@dataclass
-class Alerta:
-    """Indicio explicable y trazable, no una conclusión jurídica."""
-
-    tipo_regla: str
-    descripcion: str
-    cif: str
-    importe: Decimal
-    objeto: str = ""
-    detalle: str = ""
-    cif_valido: bool = True
-    adjudicatario_nombre: str = ""
-    adjudicatario_cif: str = ""
-    anno: Optional[int] = None
-    categoria: str = ""
-    expedientes: tuple[str, ...] = ()
-    urls_origen: tuple[str, ...] = ()
-    contratos_contribuyentes: tuple[ContratoDTO, ...] = field(default_factory=tuple)
-    base_calculo: str = ""
-
-    @property
-    def versiones_usadas(self) -> tuple[VersionExpediente, ...]:
-        versiones = []
-        seen = set()
-        for contrato in self.contratos_contribuyentes:
-            for version in getattr(contrato, "versiones", ()):
-                key = version.clave_contenido()
-                if key not in seen:
-                    seen.add(key)
-                    versiones.append(version)
-        return tuple(versiones)
 
 
 class GenerarInformeAlertasUseCase:

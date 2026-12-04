@@ -1,338 +1,155 @@
-# ESTRUCTURA COMPLETA DEL PROYECTO AuditPy
+# Estructura del proyecto AuditPy
 
-## Árbol de Directorios
+## Árbol actual
 
-```
-d:\AuditPy/
-│
-├── README.md                                    # Descripción del proyecto
-├── DOCUMENTACION.md                            # Documentación completa
-├── requirements.txt                            # Dependencias (pyyaml, lxml)
-│
+```text
+AuditPy/
 ├── config/
-│   └── config.yaml                            # Configuración centralizada (Alcorcón)
-│
-├── data/
-│   ├── contratos_ejemplo.xml                  # XML CODICE de ejemplo
-│   ├── LICITACIONES_<AAAAMM>.zip              # Fuentes mensuales PLACSP
-│   └── placsp_<AAAAMM>/                       # Extracciones reutilizables
-│
-├── reports/
-│   ├── auditoria_<año>_contratos.csv          # Contratos incluidos y procedencia
-│   ├── alertas_<año>.csv                      # Alertas del año solicitado
-│   ├── indicadores_riesgo_<año>.csv           # Indicadores y evaluabilidad
-│   ├── visor_revision_<año>.html              # Visor con pestañas, incluidos expedientes incompletos
-│   ├── alertas.csv                            # Salida compatible
-│   └── resumen_auditoria_<año>.json           # Estadísticas y fallos del lote
-│
+│   ├── config.yaml
+│   └── cpv_mapping.yaml
+├── data/                              # Fuentes y caché PLACSP
+├── reports/                           # Informes generados
+├── scripts/                           # Utilidades y fachadas de compatibilidad
+│   └── download_and_filter_placsp.py
 ├── src/
-│   ├── __init__.py
-│   ├── main.py                                # Punto de entrada (orquestación)
-│   │
-│   ├── domain/                                # ========== DOMINIO ==========
-│   │   ├── __init__.py
-│   │   ├── entities/
-│   │   │   ├── __init__.py
-│   │   │   ├── contrato.py                   # Entidad Contrato (DTO + lógica)
-│   │   │   ├── adjudicatario.py              # Entidad Adjudicatario
-│   │   │   └── organo_contratacion.py        # Entidad OrganoContratacion
-│   │   ├── valueobjects/
-│   │   │   ├── __init__.py
-│   │   │   ├── cif.py                        # Value Object CIF (validación)
-│   │   │   ├── importe.py                    # Value Object Importe
-│   │   │   ├── fecha.py                      # Value Object Fecha
-│   │   │   └── normalizador_texto.py         # Normalización SIN dependencias
-│   │   ├── exceptions/
-│   │   │   ├── __init__.py
-│   │   │   └── domain_exceptions.py          # Excepciones del dominio
-│   │   └── specifications/
-│   │       ├── __init__.py
-│   │       ├── reglas_fraccionamiento.py     # Las 3 reglas existentes
-│   │       └── indicadores_riesgo.py         # Indicadores explicables y evaluabilidad
-│   │
-│   ├── application/                          # ========== APLICACIÓN ==========
-│   │   ├── __init__.py
+│   ├── application/
+│   │   ├── mappers/
+│   │   │   └── contrato_mapper.py
+│   │   ├── models/
+│   │   │   └── alerta.py
 │   │   ├── ports/
-│   │   │   ├── __init__.py
-│   │   │   ├── configuracion_port.py         # Puerto: Configuración (ABC)
-│   │   │   ├── contrato_repository.py        # Puerto: Repositorio (ABC)
-│   │   │   └── xml_parser_port.py            # Puerto: Parser XML (ABC)
+│   │   │   ├── configuracion_port.py
+│   │   │   ├── contrato_repository.py
+│   │   │   ├── placsp_pipeline_port.py
+│   │   │   └── xml_parser_port.py
 │   │   └── usecases/
-│   │       ├── __init__.py
-│   │       ├── analizar_xml_usecase.py       # Use Case 1: Parsear XML
-│   │       ├── generar_informe_alertas_usecase.py  # Reglas históricas de menores
+│   │       ├── analizar_xml_usecase.py
+│   │       ├── generar_informe_alertas_usecase.py
 │   │       └── generar_informe_indicadores_riesgo_usecase.py
-│   │
-│   └── infrastructure/                       # ========== INFRAESTRUCTURA ==========
-│       ├── __init__.py
-│       ├── adapters/
-│       │   ├── __init__.py
-│       │   ├── xml_stream_parser.py          # Implementación: Parser XML (STREAMING)
-│   │   ├── placsp_atom_parser.py         # Parser ATOM y enlace web de detalle
-│       │   └── configuracion_impl.py         # Implementación: Config (YAML)
-│       └── repositories/
-│           ├── __init__.py
-│           ├── contrato_memory_repository.py # Repositorio en memoria
-│           ├── exportador_csv.py             # Exportador de alertas existentes
-│           ├── exportador_indicadores_riesgo_csv.py
-│           └── exportador_visor_indicadores_riesgo_html.py
-│
-└── tests/
-    ├── test_normalizacion.py                 # Tests unitarios del normalizador
-    ├── test_parser.py                        # Tests CODICE
-    ├── test_contract_identity.py             # Identidad contractual y duplicados
-    ├── test_placsp_atom_parser.py            # Extracción ATOM y clasificación
-    ├── test_exportador_csv.py                # Exportación de evidencia
-    ├── test_exportador_visor_indicadores_riesgo_html.py
-    ├── test_main.py                           # Salida válida sin contratos elegibles
-    ├── test_rules.py                         # Reglas de fraccionamiento
-    ├── test_usecase_alertas.py               # Caso de uso de alertas
-    └── test_atom_flow.py                     # Integración ATOM
+│   ├── domain/
+│   │   ├── entities/
+│   │   │   └── contrato.py
+│   │   ├── exceptions/
+│   │   ├── specifications/
+│   │   │   ├── indicadores_riesgo.py
+│   │   │   └── reglas_fraccionamiento.py
+│   │   └── valueobjects/
+│   │       ├── cif.py
+│   │       ├── cpv_mapping.py
+│   │       ├── fecha.py
+│   │       ├── importe.py
+│   │       ├── normalizador_texto.py
+│   │       └── version_expediente.py
+│   ├── infrastructure/
+│   │   ├── adapters/                 # Parsers, configuración, caché y pipeline
+│   │   └── repositories/             # Repositorios y exportadores
+│   ├── utils/                        # Utilidades compartidas/de compatibilidad
+│   ├── config.py
+│   └── main.py                       # CLI y composición de dependencias
+├── tests/
+│   ├── architecture/
+│   ├── application/
+│   │   ├── mappers/
+│   │   └── usecases/
+│   ├── domain/
+│   │   ├── specifications/
+│   │   └── valueobjects/
+│   ├── infrastructure/
+│   │   ├── adapters/
+│   │   ├── test_contract_identity.py
+│   │   └── repositories/
+│   ├── integration/
+│   └── conftest.py
+├── pytest.ini
+└── requirements.txt
 ```
 
-El orquestador anual está en `scripts/download_and_filter_placsp.py`.
+Los directorios `data/` y `reports/` contienen entradas y salidas de ejecución;
+no forman parte de los módulos de producción. El árbol muestra los módulos
+representativos de cada paquete. En infraestructura hay adaptadores para
+distintas fuentes y exportadores CSV, JSON y HTML.
 
-## Descripción de Componentes Clave
+## Responsabilidades y dependencias
 
-### DOMINIO (src/domain/)
-**Lógica de negocio pura, sin dependencias externas**
+### Dominio — `src/domain/`
 
-```
-contrato.py                  - Entidad Contrato (datos + métodos de dominio)
-adjudicatario.py            - Entidad Adjudicatario (agrupación de contratos)
-organo_contratacion.py      - Entidad OrganoContratacion (auditor)
+Contiene el modelo `Contrato`, los value objects, las excepciones y las
+especificaciones que expresan reglas de evaluación de riesgos. No debe depender
+de aplicación, infraestructura, la CLI ni los scripts.
 
-cif.py                      - Value Object: CIF validado
-importe.py                  - Value Object: Importe en euros
-fecha.py                    - Value Object: Fecha ISO 8601
-normalizador_texto.py       - SIN dependencias externas:
-                              * Elimina acentos
-                              * Stop-words español
-                              * Similitud Jaccard
+Los importes ausentes se mantienen como `None`; se usa `Decimal` para valores
+monetarios y `VersionExpediente` para representar versiones de un expediente.
+La normalización del CIF se concentra en el value object `CIF`.
 
-reglas_fraccionamiento.py   - 3 Reglas de negocio:
-                              * Regla 1: El Límite
-                              * Regla 2: Grupos temporales similares
-                              * Regla 3: Acumulado anual por adjudicatario y categoría
+### Aplicación — `src/application/`
 
-domain_exceptions.py        - Excepciones especializadas
-```
+- `ports/` define los límites que usan los casos de uso: repositorio,
+  configuración, parser y pipeline PLACSP.
+- `usecases/` coordina operaciones y reglas de dominio.
+- `mappers/` convierte los DTO de entrada al modelo de dominio.
+- `models/` contiene modelos de resultado usados por los casos de uso y por
+  adaptadores de salida, como `Alerta`.
 
-### APLICACIÓN (src/application/)
-**Orquestación, casos de uso, puertos**
+La aplicación puede depender del dominio, pero no de infraestructura ni de la
+composición de `main.py`.
 
-```
-PUERTOS (interfaces):
-  configuracion_port.py     - ABC: obtener_cifs_organo(), obtener_umbrales()...
-  contrato_repository.py    - ABC: guardar(), obtener_todos(), obtener_por_cif()
-  xml_parser_port.py        - ABC: parsear_streaming(ruta_xml)
+### Infraestructura — `src/infrastructure/`
 
-CASOS DE USO:
-  analizar_xml_usecase.py   - AnalizarXmlUseCase: Leer XML + validar CIF
-  generar_informe_alertas_usecase.py - GenerarInformeAlertasUseCase: 
-                               Aplicar 3 reglas + generar alertas
-```
+- `adapters/` contiene implementaciones de puertos y mecanismos concretos:
+  parsers, lectura de configuración, caché y pipeline PLACSP.
+- `repositories/` contiene repositorios concretos y adaptadores de salida para
+  CSV, JSON y HTML.
 
-### INFRAESTRUCTURA (src/infrastructure/)
-**Adaptadores: implementaciones concretas de puertos**
+La infraestructura depende del dominio y de contratos de aplicación
+(`ports/` y modelos de salida), pero no de los casos de uso, la CLI ni los
+scripts.
 
-```
-ADAPTADORES:
-  xml_stream_parser.py       - XMLStreamParser: iterparse (NO carga todo en memoria)
-  placsp_atom_parser.py      - PlacspAtomParser: parsea adjudicaciones ATOM y
-                               registra motivos de inclusión/exclusión
-  configuracion_impl.py      - ConfiguracionImpl: Lee config.yaml
+### Entrada y compatibilidad
 
-REPOSITORIOS:
-  contrato_memory_repository.py - En memoria (para tests/demo)
-  exportador_csv.py          - Exporta alertas a CSV
-```
+`src/main.py` analiza las opciones CLI y ensambla dependencias concretas para
+ejecutar la aplicación. La implementación del proceso anual PLACSP está en
+`src/infrastructure/adapters/placsp_pipeline.py`; `scripts/download_and_filter_placsp.py`
+se conserva como fachada de compatibilidad y no como implementación paralela.
 
-Alcance de alertas existentes PLACSP:
-  * Año por fecha de adjudicación.
-  * Solo `ProcedureCode=6` se marca elegible para las alertas históricas.
-  * ProcedureCode ausente/vacío o no reconocido se conserva con estado
-    explícito y no se suma a los cálculos de contratos menores.
-  * La categoría contractual (TypeCode/CPV) es independiente del estado del
-    código de procedimiento.
-  * Los códigos reconocidos se basan en la lista técnica CODICE 2.07 de
-    sindicación; su elegibilidad normativa requiere validación externa.
-  * `TaxExclusiveAmount` en EUR se conserva como importe adjudicado neto; el
-    valor estimado se mantiene por separado.
-  * CODICE `TypeCode` tiene prioridad; CPV usa la división como respaldo.
-  * El resultado son indicios revisables, no conclusiones jurídicas.
+`src/utils/` reúne utilidades compartidas y wrappers de compatibilidad. La
+prueba de arquitectura también impide que este paquete dependa de capas
+externas.
 
-Los indicadores nuevos se calculan separadamente sobre los registros
-conservados, incluidos procedimientos reconocidos no menores. La comparación
-con la referencia general LCSP usa exclusivamente
-`EstimatedOverallContractAmount`, con comparación estricta (`<`), desde
-2020-02-06; si falta valor estimado queda no evaluable. No se aplican
-retrospectivamente. Las heurísticas monetarias prefieren valor estimado y, si
-falta, declaran el uso aproximado del importe adjudicado neto o reportado.
-Bandas, acumulados, concentración y similitud son parámetros heurísticos
-configurables, no umbrales de infracción.
-Modificaciones y pagos se marcan no evaluables si faltan historia comparativa
-o datos de ejecución suficientes.
+## Organización y verificación de tests
 
-## Flujo de Datos
+La ubicación de los tests indica el ámbito que verifican:
 
-```
-config.yaml
-    ↓
-main.py ← Orquestación
-    ↓
-[1] AnalizarXmlUseCase
-    ├─ Lee XML con XMLStreamParser (STREAMING)
-    ├─ Valida CIF con dominio/valueobjects/cif.py
-    ├─ Guarda en ContratoMemoryRepository
-    └─ Retorna: 6 contratos procesados
-    ↓
-[2] GenerarInformeAlertasUseCase
-    ├─ Obtiene contratos menores elegibles del repositorio
-    ├─ Aplica indicador heurístico de proximidad
-    ├─ Aplica indicador heurístico de coincidencia temporal/objeto
-    ├─ Aplica indicador heurístico de acumulación anual
-    └─ Retorna alertas explicables con expedientes, fuentes y bases monetarias
-    ↓
-ExportadorCSV
-    ├─ Conserva las columnas de alerta existentes
-    └─ Añade periodo, categoría, expedientes y trazabilidad
-    ↓
-[3] GenerarInformeIndicadoresRiesgoUseCase
-    ├─ Evalúa concentración, importes, calidad y cronología
-    ├─ Expone evidencia, configuración y limitaciones
-    └─ Marca reglas sin datos suficientes como NO_EVALUABLE
-    ↓
-ExportadorIndicadoresRiesgoCSV
-    ├─ Produce indicadores_riesgo_<año>.csv con URLs de origen
-    └─ No cambia alertas.csv
-    ↓
-ExportadorVisorIndicadoresRiesgoHTML
-    └─ Produce visor_revision_<año>.html autónomo, sin recursos externos;
-       agrupa expediente_incompleto en su propia pestaña y muestra contratos
-       relacionados en tablas de una fila por contrato
+- `tests/domain/`: value objects y especificaciones.
+- `tests/application/`: casos de uso y mapeadores.
+- `tests/infrastructure/`: adaptadores y repositorios.
+- `tests/integration/`: flujos que conectan varias capas.
+- `tests/architecture/`: reglas estáticas de dependencias entre capas.
+
+`tests/architecture/test_layer_dependencies.py` analiza los imports de `src/`
+con la biblioteca estándar `ast`; no añade dependencias al proyecto. Comprueba
+que dominio y aplicación no dependan de capas externas, que infraestructura
+consuma contratos de aplicación en vez de casos de uso, y que las capas no
+importen `main.py` o `scripts/`.
+
+Desde la raíz del repositorio:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pytest -q
 ```
 
-En el flujo anual, el orquestador gestiona fuentes mensuales y una caché ligada
-al SHA-256 del ZIP y a la versión del parser. Los fallos de descarga y
-procesamiento se devuelven explícitamente y se registran en el resumen JSON.
-el resumen separa las entradas sin ProcedureCode, con código no reconocido y
-los registros de ambos estados que se conservaron. El CSV contractual incluye
-los campos de valor estimado, número de ofertas y fechas publicadas disponibles.
+## Informes y alcance de los indicadores
 
-## Archivos de Ejemplo
+La ejecución puede producir informes CSV, JSON y HTML en `reports/`. Las
+alertas y los indicadores son heurísticas explicables para revisión humana,
+no conclusiones jurídicas ni determinaciones de fraude o ilegalidad. Los
+resultados indican las fuentes, evidencias, bases monetarias y limitaciones
+disponibles; cuando faltan datos necesarios, la evaluación se identifica como
+no evaluable.
 
-### XML de Entrada (data/contratos_ejemplo.xml)
-- 6 contratos CODICE
-- 3 CIFs diferentes (Alcorcón, ESMASA, IMEPE)
-- Rangos de 12.300€ a 39.000€
-- Fechas 2024 (para demostrar todas las reglas)
-
-### Config YAML (config/config.yaml)
-```yaml
-organo_contratacion:
-  cifs:
-    - P2800700C   (Ayuntamiento)
-    - A81883316   (ESMASA)
-    - P2800060B   (IMEPE)
-
-umbral_legal:
-  lcsp:
-    vigente_desde: "2020-02-06"
-    base_importe: "valor_estimado_sin_iva"
-    suministros_servicios_eur: 15000.00
-    obras_eur: 40000.00
-
-indicadores_heuristicos:
-  importes:
-    bandas_proximidad:
-      suministros_servicios: {desde_eur: 14000.00, hasta_eur: 14999.99}
-      obras: {desde_eur: 38000.00, hasta_eur: 39999.99}
-    proximidad_porcentaje: 0.95
-    repeticiones_minimas: 2
-  acumulado_anual:
-    suministros_servicios_eur: 15000.00
-    obras_eur: 40000.00
-  fraccionamiento:
-    dias_ventana: 90
-    similitud_objeto_minima: 0.6
-    prefijo_cpv: 4
-  concentracion:
-    proporcion_minima: 0.5
-    adjudicaciones_minimas: 3
-    max_licitadores: 1
-```
-
-### Salida (reports/alertas.csv)
-```
-Tipo Regla,Descripción,CIF,CIF Válido,Importe (€),Objeto,Adjudicatario,
-CIF Adjudicatario,Detalle,Periodo,Categoría,Expedientes,URLs origen,
-Importes adjudicados reportados (EUR),Base de cálculo declarada
-```
-
-La comparación de la referencia LCSP es estricta (`<`) y utiliza solo
-`EstimatedOverallContractAmount`; sin valor estimado o con fecha anterior al
-2020-02-06, queda no evaluable. Las bandas fijas de proximidad son heurísticas.
-`proximidad_porcentaje: 0.95` cubre el intervalo `[0,95 × umbral, umbral)`;
-para servicios/suministros, 14.250–menos de 15.000 EUR, y para obras,
-38.000–menos de 40.000 EUR. Los acumulados, días, similitud de objeto,
-prefijos CPV, concentración, licitadores y repeticiones activan alertas de
-revisión, nunca conclusiones automáticas.
-
-## Principios de Diseño Implementados
-
-✅ **DDD (Domain-Driven Design)**
-   - Entidades vs Value Objects
-   - Especificaciones (reglas)
-   - Lenguaje ubicuo (términos negocio)
-
-✅ **Hexagonal (Puertos & Adaptadores)**
-   - Puertos = Interfaces abstractas
-   - Adaptadores = Implementaciones concretas
-   - Inversión de dependencias
-
-✅ **Clean Architecture**
-   - Independencia de frameworks
-   - Testeable
-   - Mantenible
-
-✅ **Type Hints Estrictos**
-   - Python 3.10+ type hints
-   - Dataclasses para VO
-   - ABC para puertos
-
-✅ **Sin Dependencias Externas en Dominio**
-   - Normalización de texto manual
-   - Entidades puras
-   - Lógica reutilizable
-
-## Scalabilidad & Reusabilidad
-
-**Multiayuntamiento:**
-- Cambiar `config.yaml` → sistema listo para otro municipio
-- CIFs, umbrales, rutas: todo parametrizado
-
-**Extensible:**
-- Agregar ReglaFraccionamientoPorProveedor → Extender ReglaAnualNatural
-- Agregar ExportadorJSON → Nuevo adaptador
-- Agregar BaseDatos → Nuevo repositorio
-- API REST → Envolver usecases
-
-**Testing:**
-- Mock de XMLParser
-- Mock de Configuracion
-- Tests unitarios independientes
-
-El resultado anual se acompaña de `resumen_auditoria_<año>.json` con el periodo,
-la base económica, versión del parser, huella de configuración, volúmenes de
-fuentes/ficheros y contadores de inclusión, descarte y errores.
-
-## Próximas Mejoras (Posibles)
-
-- [ ] SQLite Repository
-- [ ] JSON/HTML Exporters
-- [ ] API REST FastAPI
-- [ ] Dashboard Web
-- [ ] ML Anomaly Detection
-- [ ] Alertas Real-Time
-- [ ] Comparativa histórica
+Las reglas históricas de contratos menores solo consideran elegible
+`ProcedureCode=6`. Los registros con código ausente o no reconocido conservan
+su estado y no se incorporan a esas alertas. Los indicadores adicionales se
+calculan separadamente sobre los registros conservados. La interpretación
+jurídica de los datos publicados y de los parámetros debe verificarse para
+cada caso.

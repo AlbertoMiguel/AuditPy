@@ -36,6 +36,16 @@ class ConfiguracionPort(ABC):
     def obtener_ruta_reportes(self) -> str:
         """Devuelve la ruta de salida para reportes."""
         pass
+
+    @abstractmethod
+    def obtener_encoding(self) -> str:
+        """Devuelve la codificación de los ficheros de entrada."""
+        pass
+
+    @abstractmethod
+    def obtener_cache_persistente(self) -> str:
+        """Devuelve la ruta de la caché persistente del pipeline."""
+        pass
     
     @abstractmethod
     def obtener_fuentes_externas(self) -> dict:

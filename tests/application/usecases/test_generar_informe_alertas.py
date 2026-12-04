@@ -67,6 +67,9 @@ class FakeConfig(ConfiguracionPort):
     def obtener_ruta_reportes(self):
         return "./reports"
 
+    def obtener_cache_persistente(self):
+        return "./data/cache"
+
     def obtener_encoding(self):
         return "utf-8"
 

@@ -22,7 +22,7 @@ if __name__ == "__main__":
 
 from src.infrastructure.adapters.xml_stream_parser import XMLStreamParser
 from src.application.ports.contrato_repository import ContratoDTO
-from scripts.download_and_filter_placsp import process_xml_file
+from src.infrastructure.adapters.placsp_pipeline import process_xml_file
 
 
 ATOM_ENTRY_PATTERN = re.compile(

@@ -1,7 +1,9 @@
 import csv
 import json
-from scripts.download_and_filter_placsp import (
+from src.infrastructure.repositories.exportador_resumen_placsp import (
     _exportar_resumen_ejecucion,
+)
+from src.infrastructure.repositories.exportador_auditoria_placsp import (
     export_auditoria,
 )
 from src.application.ports.contrato_repository import ContratoDTO
