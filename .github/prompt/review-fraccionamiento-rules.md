@@ -10,8 +10,8 @@ Estás revisando las especificaciones de fraccionamiento en `src/domain/specific
 
 ## Tarea
 Analiza las reglas actuales y propón mejoras basándote en:
-1. **ESPECIFICACION_PLAN_MEJORAS.md** - Fases 1-4 (importes, CPV, identidad, alcance temporal)
-2. **INFORME_VERIFICACION_2025.md** - Resultados reales y problemas detectados
+1. **docs/planes/ESPECIFICACION_PLAN_MEJORAS.md** - Fases 1-4 (importes, CPV, identidad, alcance temporal)
+2. **reports/INFORME_VERIFICACION_2025.md** - Resultados reales y problemas detectados
 3. Principios: indicios explicables, no conclusiones; trazabilidad completa
 
 ## Puntos a Revisar
@@ -39,4 +39,4 @@ Analiza las reglas actuales y propón mejoras basándote en:
 1. Lista de issues encontrados con referencia a archivo:línea
 2. Propuesta de cambios concretos (código o configuración)
 3. Tests de regresión sugeridos
-4. Actualización de ESPECIFICACION_PLAN_MEJORAS.md si procede
+4. Actualización de docs/planes/ESPECIFICACION_PLAN_MEJORAS.md si procede

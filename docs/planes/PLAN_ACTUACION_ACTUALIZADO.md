@@ -1,6 +1,8 @@
 # Plan de Actuación Actualizado - AuditPy
 
-Basado en la revisión de `ESPECIFICACION_PLAN_MEJORAS.md`, código fuente, `INFORME_VERIFICACION_2025.md` y configuración actual.
+Basado en la revisión de `ESPECIFICACION_PLAN_MEJORAS.md`, código fuente,
+[`INFORME_VERIFICACION_2025.md`](../../reports/INFORME_VERIFICACION_2025.md) y
+configuración actual.
 
 ---
 

@@ -78,7 +78,7 @@ python -m src.main --placsp-year 2025  # Procesar año PLACSP
 python -m compileall -q src scripts tests  # Verificar sintaxis
 ```
 
-## Fases de Mejora (ESPECIFICACION_PLAN_MEJORAS.md)
+## Fases de Mejora (docs/planes/ESPECIFICACION_PLAN_MEJORAS.md)
 - Fase 0: Caracterización y criterios
 - Fase 1: Extracción/validación importes (Decimal, TenderResult)
 - Fase 2: Tipo contrato y CPV (tabla versionada, no inferir por dígito)

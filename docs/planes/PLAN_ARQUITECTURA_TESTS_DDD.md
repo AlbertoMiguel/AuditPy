@@ -23,8 +23,9 @@ sin cambiar el comportamiento funcional ni hacer una reescritura global.
 - `src/main.py` compone dependencias y también gestiona opciones y flujo de
   ejecución; `scripts/download_and_filter_placsp.py` contiene parte del proceso
   PLACSP.
-- `README.md` y `ESTRUCTURA_COMPLETA.md` describen elementos que no coinciden
-  completamente con el código actual.
+- [README](../../README.md) y
+  [ESTRUCTURA_COMPLETA.md](../arquitectura/ESTRUCTURA_COMPLETA.md) describen
+  elementos que no coinciden completamente con el código actual.
 - `requirements.txt` declara pytest dos veces.
 
 ## Reglas para ejecutar el plan
@@ -234,8 +235,9 @@ persistente produciría resultados incompletos.
 real y el modo soportado de validar el proyecto. Añadir también una prueba de
 arquitectura que evite regresiones en la dirección de dependencias.
 
-- [x] Actualizar el árbol y las descripciones de `README.md` y
-  `ESTRUCTURA_COMPLETA.md` después de completar las fases anteriores.
+- [x] Actualizar el árbol y las descripciones de [README](../../README.md) y
+  [ESTRUCTURA_COMPLETA.md](../arquitectura/ESTRUCTURA_COMPLETA.md) después de
+  completar las fases anteriores.
 - [x] Eliminar de la documentación referencias a módulos o entidades que no
   existan, o implementarlos solo si el alcance está aprobado.
 - [x] Revisar `requirements.txt` y quitar declaraciones redundantes de

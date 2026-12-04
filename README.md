@@ -2,13 +2,32 @@
 
 ## Indicios explicables para revisión humana
 
+### Documentación y planificación
+
+- [Documentación general](DOCUMENTACION.md)
+- [Especificación del plan de mejoras](docs/planes/ESPECIFICACION_PLAN_MEJORAS.md)
+- [Plan de actuación actualizado](docs/planes/PLAN_ACTUACION_ACTUALIZADO.md)
+- [Plan de mejoras futuras](docs/planes/PLAN_MEJORAS_FUTURAS.md)
+- [Plan de arquitectura hexagonal, DDD y tests](docs/planes/PLAN_ARQUITECTURA_TESTS_DDD.md)
+- [Estructura completa del proyecto](docs/arquitectura/ESTRUCTURA_COMPLETA.md)
+
 ### Estructura del Proyecto
 
 ```
 AuditPy/
+├── README.md
+├── DOCUMENTACION.md
 ├── config/
 │   ├── config.yaml
 │   └── cpv_mapping.yaml
+├── docs/
+│   ├── arquitectura/
+│   │   └── ESTRUCTURA_COMPLETA.md
+│   └── planes/
+│       ├── ESPECIFICACION_PLAN_MEJORAS.md
+│       ├── PLAN_ACTUACION_ACTUALIZADO.md
+│       ├── PLAN_ARQUITECTURA_TESTS_DDD.md
+│       └── PLAN_MEJORAS_FUTURAS.md
 ├── data/                       # Fuentes y caché PLACSP
 ├── reports/                    # Informes generados
 ├── src/

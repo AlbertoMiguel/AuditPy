@@ -45,8 +45,8 @@ La ejecución previa a estas mejoras sobre 2025 cargó 67 contratos y generó 39
 alertas. Esos conteos son una línea base histórica, no resultados válidos bajo
 el alcance nuevo. La validación nueva procesó 1.406 feeds, sin fallos, pero no
 encontró contratos menores elegibles; el resultado queda detallado en el
-[informe de verificación 2025](reports/INFORME_VERIFICACION_2025.md) y el
-[resumen de ejecución](reports/resumen_auditoria_2025.json).
+[informe de verificación 2025](../../reports/INFORME_VERIFICACION_2025.md) y
+el [resumen de ejecución](../../reports/resumen_auditoria_2025.json).
 
 - Se observó una diferencia entre un importe del CSV y el resumen del feed:
   `SD17-24B02` figura con 65 €, mientras el resumen del anuncio indica 72.000 €.
@@ -62,9 +62,9 @@ encontró contratos menores elegibles; el resultado queda detallado en el
 
 Informes y salidas observados:
 
-- [Informe de verificación 2025](reports/INFORME_VERIFICACION_2025.md)
-- [CSV de alertas](reports/alertas.csv)
-- [CSV de contratos 2025](reports/auditoria_2025_contratos.csv)
+- [Informe de verificación 2025](../../reports/INFORME_VERIFICACION_2025.md)
+- [CSV de alertas](../../reports/alertas.csv)
+- [CSV de contratos 2025](../../reports/auditoria_2025_contratos.csv)
 
 ## 3. Principios y restricciones
 
