@@ -10,7 +10,7 @@ def test_config_separa_referencias_legales_y_parametros_heuristicos():
     heuristic = riesgo["indicadores_heuristicos"]
 
     assert legal == {
-        "vigente_desde": "2020-02-06",
+        "vigente_desde": "2018-03-09",
         "base_importe": "valor_estimado_sin_iva",
         "suministros_servicios_eur": 15000.0,
         "obras_eur": 40000.0,

@@ -35,14 +35,14 @@ organo_contratacion:
 ```yaml
 umbral_legal:
   lcsp:
-    vigente_desde: "2020-02-06"
+    vigente_desde: "2018-03-09"
     base_importe: "valor_estimado_sin_iva"
     suministros_servicios_eur: 15000.00
     obras_eur: 40000.00
 ```
 - Comparación estricta (`<`) solo sobre `EstimatedOverallContractAmount`
 - Sin valor estimado → NO_EVALUABLE
-- No se aplica retrospectivamente (fechas < 2020-02-06)
+- No se aplica a fechas anteriores a 2018-03-09 sin verificar el régimen anterior
 
 ### Indicadores Heurísticos
 ```yaml

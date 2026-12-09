@@ -119,7 +119,7 @@ def test_invariante_sin_autoemparejamiento_regla_temporal():
             limite_superior=39999.99,
             acumulado_anual=40000.0,
         ),
-        vigente_desde=date(2020, 2, 6),
+        vigente_desde=date(2018, 3, 9),
         similitud_objeto_minima=0.6,
         prefijo_cpv=4,
     )

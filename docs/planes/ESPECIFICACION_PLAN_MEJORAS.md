@@ -26,18 +26,23 @@ implementado y verificado.
 - [X] La etiqueta de código procede de la lista técnica CODICE de sindicación;
   la herramienta no afirma que la elegibilidad sea jurídicamente correcta.
 - [X] Se amplía el CSV manteniendo las columnas y orden existentes.
-- [ ] No se ha aprobado un cambio de los umbrales configurados.
+- [X] Los importes de los umbrales se mantienen; se aprobó configurar su
+  vigencia desde 2018-03-09.
 - [X] Los indicadores adicionales usan como referencia configurable los
-  umbrales de LCSP art. 118 desde 2020-02-06, sin aplicarlos a fechas anteriores.
-  Su aplicabilidad a cada entidad/contrato queda pendiente de revisión jurídica.
+  umbrales de LCSP art. 118 desde 2018-03-09, sin aplicarlos a fechas anteriores.
+  La aplicabilidad a las entidades configuradas fue confirmada en la revisión
+  jurídica de diciembre de 2026; no se presume para otras entidades.
 - [X] Los acumulados heurísticos separan contratos menores de procedimientos
   reconocidos distintos del menor. Los valores para otros procedimientos tienen
   configuración propia y no se presentan como límites legales; los códigos no
   reconocidos no se incorporan a ese ámbito.
-- [ ] La clasificación de los estados y tratamiento de modificaciones requiere
-  validación jurídica específica; por ahora el parser admite `1`, `2`, `8` y
-  `9`, excluye `3`–`7` y permite código vacío si existe `TenderResult` con
-  ganador identificable.
+- [X] Se aprobaron los códigos `1`, `2`, `8` y `9` para inclusión operativa en
+  todos los indicadores, conservando el código original. Códigos `3`–`7`
+  siguen excluidos; códigos ausentes o desconocidos se conservan como
+  NO EVALUABLE. La versión CODICE por anuncio no se verifica.
+- [ ] El tratamiento histórico completo de modificaciones, anulaciones y
+  estados terminales sigue pendiente; no se infieren estados no presentes en
+  el feed.
 
 ## 2. Estado actual y motivación
 
@@ -45,7 +50,7 @@ La ejecución previa a estas mejoras sobre 2025 cargó 67 contratos y generó 39
 alertas. Esos conteos son una línea base histórica, no resultados válidos bajo
 el alcance nuevo. La validación nueva procesó 1.406 feeds, sin fallos, pero no
 encontró contratos menores elegibles; el resultado queda detallado en el
-[informe de verificación 2025](../../reports/INFORME_VERIFICACION_2025.md) y
+[informe de verificación 2025](../validacion/INFORME_VERIFICACION_2025.md) y
 el [resumen de ejecución](../../reports/resumen_auditoria_2025.json).
 
 - Se observó una diferencia entre un importe del CSV y el resumen del feed:
@@ -62,7 +67,7 @@ el [resumen de ejecución](../../reports/resumen_auditoria_2025.json).
 
 Informes y salidas observados:
 
-- [Informe de verificación 2025](../../reports/INFORME_VERIFICACION_2025.md)
+- [Informe de verificación 2025](../validacion/INFORME_VERIFICACION_2025.md)
 - [CSV de alertas](../../reports/alertas.csv)
 - [CSV de contratos 2025](../../reports/auditoria_2025_contratos.csv)
 
@@ -194,12 +199,14 @@ contratos independientes.
 - [X] Consolidar versiones de adjudicación por expediente/lote/órgano y mantener
   un historial auditable sin sumarlas como contratos independientes. El historial
   registra el código de estado recibido y la versión seleccionada.
-- [X] Aplicar el mapeo de resultados de adjudicación CODICE configurado; la
-  validación jurídica de la lista de estados sigue pendiente.
+- [X] Aplicar la inclusión operativa aprobada para `1`, `2`, `8` y `9` sin
+  recodificar el estado. La lista/versión CODICE de cada anuncio sigue sin
+  verificarse.
 - [X] Conservar registros con `ProcedureCode` ausente/vacío o no reconocido,
   manteniendo el valor original y diferenciando ambos estados.
-- [X] Definir qué códigos cuentan como resultados de adjudicación para el parser
-  (los códigos CODICE configurados; validación jurídica pendiente).
+- [X] Definir qué códigos se incluyen en las reglas: `1`, `2`, `8` y `9` en
+  todos los indicadores actuales; valores vacíos/desconocidos quedan no
+  evaluables y no se incorporan a cálculos de elegibilidad.
 - [ ] Definir tratamiento completo de modificaciones, anulaciones y estados
   terminales con la persona responsable.
 - [X] Impedir que un expediente se compare consigo mismo en la regla temporal.
@@ -227,10 +234,11 @@ contratos independientes.
 **Dependencias:** Fase 0. La Fase 5 depende de esta fase.
 
 **Límite técnico vigente:** el historial guarda las versiones que el parser
-retiene como adjudicaciones y su `ResultCode` original. Los códigos 3–7 y las
-entradas sin adjudicación siguen descartándose como antes; no se convierten en
-versiones adjudicadas. Su tratamiento y el de anulaciones/modificaciones queda
-pendiente de validación jurídica.
+retiene y su `ResultCode` original. Los códigos 3–7 y las entradas sin
+`TenderResult` siguen descartándose. Los códigos vacíos o no reconocidos se
+conservan para revisión no evaluable, no se incorporan a cálculos de
+elegibilidad. El tratamiento de anulaciones/modificaciones que no quede
+representado en el resultado publicado sigue pendiente de trazabilidad.
 
 ### Fase 4 — Alcance temporal y definición de reglas
 
@@ -390,8 +398,10 @@ trazabilidad.
 
 ## 7. Pendientes de validación
 
-- Confirmar legalmente la interpretación y vigencia de los umbrales.
-- Validar estados y modificaciones con una persona experta en contratación.
+- Mantener explícitas las limitaciones de versión CODICE y de campo de estado
+  en el XML local.
+- Validar en una fase posterior el historial completo de modificaciones,
+  anulaciones y estados terminales con una persona experta en contratación.
 - Completar la muestra revisada de anuncios reales y cerrar la Fase 6 cuando el
   usuario autorice levantar su aplazamiento.
 - Medir rendimiento y memoria y añadir modo de validación antes de cerrar la

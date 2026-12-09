@@ -9,7 +9,7 @@ from src.domain.valueobjects.version_expediente import VersionExpediente
 CONFIG = {
     "umbral_legal": {
         "lcsp": {
-            "vigente_desde": "2020-02-06",
+            "vigente_desde": "2018-03-09",
             "base_importe": "valor_estimado_sin_iva",
             "suministros_servicios_eur": 15000,
             "obras_eur": 40000,
@@ -502,11 +502,11 @@ def test_umbrales_lcsp_respetan_margen_estricto_y_valor_estimado():
         _contract("SERV-BELOW", estimated=Decimal("14999.99")),
         _contract("SERV-EXACT", estimated=Decimal("15000.00")),
         _contract("SERV-ABOVE", estimated=Decimal("15000.01")),
-        _contract("EFFECTIVE-DATE", date="2020-02-06", estimated=Decimal("14999.99")),
+        _contract("EFFECTIVE-DATE", date="2018-03-09", estimated=Decimal("14999.99")),
         _contract("WORK-BELOW", category="obras", estimated=Decimal("39999.99")),
         _contract("WORK-EXACT", category="obras", estimated=Decimal("40000.00")),
         _contract("WORK-ABOVE", category="obras", estimated=Decimal("40000.01")),
-        _contract("OLD", date="2020-02-05", estimated=Decimal("10000")),
+        _contract("OLD", date="2018-03-08", estimated=Decimal("10000")),
     ]
 
     findings = EvaluadorIndicadoresRiesgo(CONFIG).evaluar(contracts)
@@ -522,6 +522,52 @@ def test_umbrales_lcsp_respetan_margen_estricto_y_valor_estimado():
     assert len(old) == 1
     assert old[0].estado == "NO_EVALUABLE"
     assert old[0].periodo == ""
+
+
+def test_todos_los_estados_aprobados_se_incluyen_y_conservan_su_codigo():
+    contracts = [
+        _contract(
+            f"STATUS-{status}",
+            status=status,
+            estimated=Decimal("1000"),
+        )
+        for status in ("1", "2", "8", "9")
+    ]
+
+    findings = EvaluadorIndicadoresRiesgo(CONFIG).evaluar(contracts)
+    under_threshold = _for_rule(findings, "importe_bajo_umbral")
+
+    assert {
+        finding.contratos[0].estado_adjudicacion
+        for finding in under_threshold
+    } == {"1", "2", "8", "9"}
+
+
+def test_codigo_de_estado_desconocido_se_conserva_y_es_no_evaluable():
+    contracts = [
+        _contract(
+            "UNKNOWN-STATUS",
+            status="99",
+            estimated=Decimal("1000"),
+        ),
+        _contract(
+            "MISSING-STATUS",
+            status="",
+            estimated=Decimal("1000"),
+        ),
+    ]
+
+    findings = EvaluadorIndicadoresRiesgo(CONFIG).evaluar(contracts)
+    state_findings = _for_rule(findings, "estado_adjudicacion")
+    incomplete = _for_rule(findings, "expediente_incompleto")
+
+    assert len(state_findings) == 1
+    assert state_findings[0].estado == "NO_EVALUABLE"
+    assert "Registros sin estado: 1" in state_findings[0].evidencia
+    assert "99: 1" in state_findings[0].evidencia
+    assert _for_rule(findings, "importe_bajo_umbral") == []
+    assert len(incomplete) == 2
+    assert all("estado_adjudicacion" in row.evidencia for row in incomplete)
 
 
 def test_sin_valor_estimado_no_hay_comparacion_legal_pero_si_alerta_heuristica_explicable():

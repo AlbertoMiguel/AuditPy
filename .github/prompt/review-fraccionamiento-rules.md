@@ -11,7 +11,7 @@ Estás revisando las especificaciones de fraccionamiento en `src/domain/specific
 ## Tarea
 Analiza las reglas actuales y propón mejoras basándote en:
 1. **docs/planes/ESPECIFICACION_PLAN_MEJORAS.md** - Fases 1-4 (importes, CPV, identidad, alcance temporal)
-2. **reports/INFORME_VERIFICACION_2025.md** - Resultados reales y problemas detectados
+2. **docs/validacion/INFORME_VERIFICACION_2025.md** - Resultados reales y problemas detectados
 3. Principios: indicios explicables, no conclusiones; trazabilidad completa
 
 ## Puntos a Revisar

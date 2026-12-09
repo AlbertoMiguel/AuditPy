@@ -10,13 +10,13 @@ description: Skill para análisis de contratación pública española (LCSP, PLA
 ### LCSP (Ley 9/2017) - Art. 118 Umbrales
 | Categoría | Umbral (sin IVA) | Vigente desde |
 |-----------|------------------|---------------|
-| Suministros/Servicios | 15.000 EUR | 2020-02-06 |
-| Obras | 40.000 EUR | 2020-02-06 |
+| Suministros/Servicios | 15.000 EUR | 2018-03-09 |
+| Obras | 40.000 EUR | 2018-03-09 |
 
 **Regla**: Comparación estricta (`<`) sobre `EstimatedOverallContractAmount` (valor estimado)
 - Sin valor estimado → NO_EVALUABLE
 - No se sustituye por importe adjudicado
-- No aplica a fechas anteriores a 2020-02-06
+- No aplicar estos umbrales a fechas anteriores a 2018-03-09 sin verificar el régimen anterior
 
 ### Procedimientos (ProcedureCode - CODICE 2.07)
 | Código | Descripción | Elegible Menor |
@@ -29,6 +29,13 @@ description: Skill para análisis de contratación pública española (LCSP, PLA
 | vacío/ausente | Sin clasificar | ⚠️ CONSERVAR |
 
 *Solo para alertas históricas; indicadores adicionales analizan todos.
+
+### Resultado de adjudicación (TenderResult/ResultCode)
+- Los indicadores actuales incluyen operativamente los códigos `1`, `2`, `8` y `9`.
+- Se conserva el código original; no se deben presentar como etapas jurídicas equivalentes.
+- Los códigos `3`–`7` se excluyen como resultados no adjudicados según TenderResultCode v2.09.
+- Resultados ausentes o no reconocidos se conservan como NO EVALUABLE. La lista/versión declarada por cada anuncio no se valida.
+- El parser XML local no extrae `ResultCode`; no inferirlo desde otros campos.
 
 ### Tipo de Contrato (TypeCode / CPV)
 - **Prioridad**: TypeCode CODICE (campos oficiales)

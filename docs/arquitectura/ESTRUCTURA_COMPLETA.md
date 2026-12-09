@@ -8,6 +8,17 @@ AuditPy/
 │   ├── config.yaml
 │   └── cpv_mapping.yaml
 ├── data/                              # Fuentes y caché PLACSP
+├── docs/
+│   ├── arquitectura/
+│   │   └── ESTRUCTURA_COMPLETA.md
+│   ├── planes/
+│   │   ├── ESPECIFICACION_PLAN_MEJORAS.md
+│   │   ├── PLAN_ACTUACION_ACTUALIZADO.md
+│   │   ├── PLAN_ARQUITECTURA_TESTS_DDD.md
+│   │   └── PLAN_MEJORAS_FUTURAS.md
+│   └── validacion/
+│       ├── INFORME_VERIFICACION_2025.md
+│       └── INFORME_VERIFICACION_JURIDICA.md
 ├── reports/                           # Informes generados
 ├── scripts/                           # Utilidades y fachadas de compatibilidad
 │   └── download_and_filter_placsp.py

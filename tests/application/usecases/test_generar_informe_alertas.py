@@ -33,7 +33,7 @@ class FakeConfig(ConfiguracionPort):
         return {
             "umbral_legal": {
                 "lcsp": {
-                    "vigente_desde": "2020-02-06",
+                    "vigente_desde": "2018-03-09",
                     "base_importe": "valor_estimado_sin_iva",
                     "suministros_servicios_eur": 15000,
                     "obras_eur": 40000,
@@ -287,7 +287,7 @@ def test_umbrales_heuristicos_no_se_aplican_a_contratos_anteriores_a_su_vigencia
         "HISTORICO",
         "P1",
         14500,
-        "2020-02-05",
+        "2018-03-08",
         "limpieza",
         ["50200000"],
     )

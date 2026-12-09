@@ -37,8 +37,9 @@ CLI.
   cobertura indicó cobertura parcial del pipeline y ninguna ejecución de los
   módulos JSON y SQLite; las cifras deben usarse como diagnóstico, no como
   objetivo global automático.
-- La interpretación jurídica de umbrales, estados de adjudicación, campos
-  económicos y ámbito de aplicación requiere revisión externa.
+- Las decisiones de umbrales, estados e importes para el alcance configurado
+  se aprobaron tras revisión experta; permanecen sin confirmar la lista CODICE
+  por anuncio, el estado del XML local y el historial de anulaciones/modificaciones.
 
 ## Fase 1 — Definir y corregir los modos de operación
 
@@ -79,27 +80,31 @@ CLI.
 
 **Prioridad:** alta; requiere revisión de una persona experta.
 
-**Estado:** bloqueada hasta disponer de validación.
+**Estado:** completada para el alcance aprobado por la persona usuaria el
+09/12/2026. Las incertidumbres de fuente y los datos no evaluables se mantienen
+explícitos en el [informe de verificación jurídica](../validacion/INFORME_VERIFICACION_JURIDICA.md).
 
-- [ ] Confirmar la interpretación y vigencia de los umbrales por tipo de
-  entidad, contrato y periodo.
-- [ ] Revisar qué estados y códigos de procedimiento permiten cada indicador,
-  y cómo tratar anulaciones, modificaciones y adjudicaciones no firmes.
-- [ ] Validar la semántica fiscal y el uso de valor estimado, importe neto,
-  importe bruto y otras bases económicas publicadas.
-- [ ] Documentar fuente, fecha de vigencia, alcance y responsable de cada
-  decisión.
-- [ ] Mantener como heurística o no evaluable cualquier decisión que no haya
-  sido validada; no convertirla silenciosamente en una regla legal.
-- [ ] Añadir casos de prueba para los límites y estados una vez aprobadas las
-  decisiones.
+- [x] Confirmar umbrales de 15.000/40.000 EUR, comparación estricta, valor
+  estimado sin IVA y vigencia desde 2018-03-09 para las entidades configuradas.
+- [x] Mantener `ProcedureCode=6` como criterio técnico, no como calificación
+  jurídica automática.
+- [x] Incluir los estados `1`, `2`, `8` y `9` en todos los indicadores actuales,
+  conservando el código exacto y sin presentarlos como equivalentes jurídicos.
+- [x] Excluir los códigos 3–7 conocidos como no adjudicados; conservar los
+  códigos ausentes o no reconocidos como NO EVALUABLE.
+- [x] Usar el valor estimado solo para la comparación legal; mantener los
+  importes adjudicados como aproximaciones heurísticas identificadas.
+- [x] Documentar alcance, fuentes, aprobación y limitaciones. Los casos sin
+  versión CODICE comprobable, sin estado en XML local o sin historial de
+  modificaciones/anulaciones no se interpretan jurídicamente.
+- [x] Añadir y ejecutar pruebas dirigidas de umbrales, fechas y estados.
 
 **Criterios de aceptación**
 
-- [ ] Cada decisión normativa tiene respaldo y alcance documentados.
-- [ ] La especificación, configuración, código y tests coinciden con las
+- [x] Cada decisión aprobada tiene respaldo y alcance documentados.
+- [x] La especificación, configuración, código y tests coinciden con las
   decisiones aprobadas.
-- [ ] Las salidas siguen identificando indicios como elementos de revisión, no
+- [x] Las salidas siguen identificando indicios como elementos de revisión, no
   como conclusiones jurídicas.
 
 ## Fase 3 — Probar rutas operativas y adaptadores no integrados
@@ -216,8 +221,8 @@ CLI.
 ## Orden recomendado y dependencias
 
 1. Acordar primero el contrato de `--incremental` y `--dry-run` (Fase 1).
-2. Solicitar en paralelo la validación externa de reglas y campos (Fase 2);
-   mantenerla bloqueada hasta recibir decisiones verificables.
+2. Con las decisiones aprobadas de la Fase 2, continuar con la Fase 3;
+   cualquier nueva entidad o fuente requiere validación de su propio alcance.
 3. Cubrir los comportamientos existentes y los adaptadores opcionales (Fase 3).
 4. Automatizar las verificaciones en CI y formalizar el soporte de Python
    (Fase 4).
