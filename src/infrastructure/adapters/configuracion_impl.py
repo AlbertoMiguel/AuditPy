@@ -244,12 +244,6 @@ class ConfiguracionImpl(ConfiguracionPort):
         except (KeyError, TypeError):
             return 60
 
-    def obtener_modo_incremental(self) -> bool:
-        try:
-            return bool(self._config['descarga']['modo_incremental'])
-        except (KeyError, TypeError):
-            return True
-
     def obtener_cache_persistente(self) -> str:
         try:
             return str(self._config['descarga']['cache_persistente'])

@@ -1,8 +1,8 @@
 # Plan de mejoras futuras de AuditPy
 
-**Revisado:** 4 de diciembre de 2026
+**Revisado:** 9 de diciembre de 2026
 
-**Estado:** propuesta; ninguna tarea de este plan se considera iniciada.
+**Estado:** propuesta; fase 1 completada, resto de fases no iniciadas.
 
 ## Objetivo
 
@@ -19,16 +19,16 @@ CLI.
 - El pipeline PLACSP tiene reintentos configurables, descarga con timeout,
   extracción mensual y manifiestos que registran tamaño, fecha de modificación,
   SHA-256 del ZIP y versión del parser.
-- `--incremental` y `modo_incremental` existen, pero la rama que omitiría meses
-  sin cambios está desactivada. El flujo sigue procesando los anuncios para
-  reconstruir el repositorio en memoria; no hay una caché persistente validada
-  de contratos procesados que permita omitirlo sin perder resultados.
-- La condición actual de reutilización del manifiesto compara tamaño, fecha y
-  SHA-256, pero no incluye `parser_version`; la política de invalidación debe
-  corregirse antes de apoyar resultados en esa caché.
+- `--incremental` se conserva temporalmente por compatibilidad, pero está
+  obsoleta y no omite el reprocesamiento. Se reutiliza la extracción del ZIP
+  solo si coincide el manifiesto de fuente; los archivos extraídos se vuelven
+  a parsear en cada ejecución. No existe caché persistente de contratos.
+- El manifiesto de extracción compara tamaño, fecha y SHA-256 del ZIP.
+  `parser_version` se registra como metadato, pero no invalida los archivos
+  extraídos porque el parser vuelve a procesarlos en cada ejecución.
 - `--dry-run` evita las exportaciones finales de auditoría, alertas,
-  indicadores y visor. En PLACSP, el pipeline todavía escribe el resumen de
-  ejecución; por tanto, hoy no equivale a una ejecución sin escrituras.
+  indicadores y visor. En PLACSP, el pipeline puede descargar ZIP, actualizar
+  la caché y sus manifiestos y escribir el resumen de ejecución.
 - Existe un módulo para exportar alertas a JSON y otro para persistencia
   SQLite, pero no están conectados al flujo principal de `src/main.py`. El
   contrato de tipos del módulo SQLite aún debe verificarse antes de considerarlo
@@ -44,37 +44,36 @@ CLI.
 
 **Prioridad:** alta.
 
-**Estado:** pendiente.
+**Estado:** completada.
 
-- [ ] Decidir y documentar qué garantiza `--incremental`: mismo resultado que
-  un procesamiento completo, con menor trabajo solo cuando la entrada y las
-  condiciones de procesamiento no han cambiado.
-- [ ] Diseñar la persistencia de contratos procesados por mes, o decidir
-  explícitamente retirar/deprecar el modo incremental si su coste o complejidad
-  no se justifica.
-- [ ] Definir una clave de caché que considere, como mínimo, SHA-256 de la
-  fuente, versión del parser, versión del formato persistido y huella de la
-  configuración relevante.
-- [ ] Guardar resultados de caché de forma atómica y marcar un mes como válido
-  solo cuando la descarga, extracción y parseo hayan terminado correctamente.
-- [ ] Invalidar la caché ante cambios en fuente, parser, configuración o formato;
-  no reutilizar resultados parciales ni manifiestos inválidos.
-- [ ] Asegurar que un fallo de un mes no produzca un resultado de éxito
-  incompleto ni evite reprocesarlo en la ejecución siguiente.
-- [ ] Aclarar el alcance de `--dry-run`: o bien hacerlo sin escrituras,
-  incluyendo el resumen PLACSP, o bien cambiar su descripción para indicar qué
-  artefactos sí puede escribir.
-- [ ] Añadir tests de equivalencia entre ejecución completa e incremental,
-  invalidación de caché, fallo parcial, reintento y semántica de `--dry-run`.
+- [x] Decidir y documentar que `--incremental` está obsoleta, se acepta por
+  compatibilidad y no omite el reprocesamiento; cada ejecución vuelve a parsear
+  todos los XML disponibles.
+- [x] Descartar por ahora la caché persistente de contratos procesados. La
+  caché actual se limita a la extracción de ZIP y no evita el parseo.
+- [x] Reutilizar una extracción solo cuando su manifiesto coincide con la
+  fuente; no confiar en extracciones heredadas o incompletas sin manifiesto.
+  Escribir el manifiesto de forma atómica después de extraer correctamente.
+- [x] Usar la extracción correspondiente al ZIP actual y no procesar los meses
+  cuya preparación haya fallado.
+- [x] Definir `--dry-run` como omisión de informes finales; en PLACSP puede
+  descargar y actualizar caché, manifiestos y resumen de ejecución.
+- [x] Añadir tests de invalidación por cambios en el ZIP, rechazo de
+  extracciones sin manifiesto, reintento, fallo parcial y semántica de
+  `--dry-run`.
 
 **Criterios de aceptación**
 
-- [ ] Una ejecución incremental válida produce los mismos contratos, alertas,
-  indicadores y contadores que una ejecución completa con las mismas fuentes.
-- [ ] Cambios de fuente, parser o configuración invalidan la caché afectada.
-- [ ] Ningún mes incompleto o fallido se omite en la siguiente ejecución.
-- [ ] El comportamiento de `--dry-run` está descrito y probado sin
-  ambigüedades.
+- [x] `--incremental` avisa que está obsoleta y no cambia el comportamiento:
+  todos los XML extraídos se vuelven a procesar.
+- [x] Un cambio de ZIP no reutiliza una extracción de otra fuente. La versión
+  del parser se conserva en el manifiesto como metadato; no hay caché de
+  resultados parseados que requiera invalidarla.
+- [x] Los meses que no se pudieron preparar no se procesan y cualquier error
+  parcial del pipeline produce un código de salida distinto de cero; una
+  ejecución posterior vuelve a intentar preparar los ZIP.
+- [x] El alcance de `--dry-run` está descrito y probado: omite informes finales,
+  pero no promete una ejecución PLACSP sin escrituras.
 
 ## Fase 2 — Validar las reglas de dominio pendientes
 

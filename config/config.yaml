@@ -81,8 +81,6 @@ descarga:
   factor_backoff: 2.0
   # Timeout por lectura de socket (segundos)
   timeout_seg: 60
-  # Activar modo incremental (salta meses cuyo ZIP y manifest no han cambiado)
-  modo_incremental: true
   # Directorio de caché persistente para contratos extraídos
   cache_persistente: "./data/cache_contratos"
 

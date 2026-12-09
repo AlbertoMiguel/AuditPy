@@ -3,6 +3,7 @@
 import itertools
 import json
 import logging
+import shutil
 import time
 import zipfile
 from collections.abc import Sequence
@@ -263,6 +264,73 @@ def extract_zip(zip_path: Path, extract_to: Path):
         zf.extractall(extract_to)
 
 
+def _source_manifest_matches(
+    manifest_path: Path,
+    signature: dict[str, object],
+) -> bool:
+    if not manifest_path.is_file():
+        return False
+    try:
+        cached_signature = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning("Manifiesto de extracción inválido %s: %s", manifest_path, exc)
+        return False
+    if not isinstance(cached_signature, dict):
+        logger.warning("Manifiesto de extracción inválido %s", manifest_path)
+        return False
+    return all(
+        cached_signature.get(key) == signature[key]
+        for key in ("size", "mtime_ns", "zip_sha256")
+    )
+
+
+def _write_source_manifest(
+    manifest_path: Path,
+    signature: dict[str, object],
+) -> None:
+    temporary_path = manifest_path.with_name(f"{manifest_path.name}.tmp")
+    temporary_path.write_text(
+        json.dumps(signature),
+        encoding="utf-8",
+    )
+    temporary_path.replace(manifest_path)
+
+
+def _prepare_extraction(
+    zip_path: Path,
+    extract_dir: Path,
+    yyyymm: str,
+    signature: dict[str, object],
+) -> Path:
+    manifest_path = extract_dir / ".auditpy_source.json"
+    if _source_manifest_matches(manifest_path, signature):
+        cached_signature = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if cached_signature != signature:
+            _write_source_manifest(manifest_path, signature)
+        return extract_dir
+
+    if extract_dir.exists() and any(extract_dir.iterdir()):
+        extract_dir = (
+            PROJECT_ROOT
+            / "data"
+            / "placsp_cache"
+            / f"{yyyymm}_{signature['zip_sha256'][:16]}"
+        )
+        manifest_path = extract_dir / ".auditpy_source.json"
+        if _source_manifest_matches(manifest_path, signature):
+            cached_signature = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if cached_signature != signature:
+                _write_source_manifest(manifest_path, signature)
+            return extract_dir
+
+    if extract_dir.exists():
+        shutil.rmtree(extract_dir)
+    extract_dir.mkdir(parents=True, exist_ok=True)
+    extract_zip(zip_path, extract_dir)
+    _write_source_manifest(manifest_path, signature)
+    return extract_dir
+
+
 def process_xml_file(
     path: str | Path,
     ano: int | None = None,
@@ -335,6 +403,7 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
     files_found = 0
     files_processed = 0
     source_manifests: dict = {}
+    prepared_months: list[int] = []
 
     month_info = {}
     for month in range(1, last_month + 1):
@@ -353,7 +422,6 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
     retry_delay = getattr(config, "obtener_retry_delay", lambda: 2.0)()
     backoff_factor = getattr(config, "obtener_backoff_factor", lambda: 2.0)()
     timeout = getattr(config, "obtener_timeout_descarga", lambda: 60)()
-    modo_incremental = getattr(config, "obtener_modo_incremental", lambda: True)()
 
     if to_download:
         max_workers = min(6, len(to_download))
@@ -389,42 +457,15 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
             "parser_version": ATOM_PARSER_VERSION,
         }
         source_manifests[info["yyyymm"]] = signature
-        manifest_path = extract_dir / ".auditpy_source.json"
 
         try:
-            cached_inputs = extract_dir.exists() and any(
-                child.suffix.lower() in {".atom", ".xml"}
-                for child in extract_dir.rglob("*") if child.is_file()
+            info["extract_dir"] = _prepare_extraction(
+                zip_path,
+                extract_dir,
+                info["yyyymm"],
+                signature,
             )
-            cache_matches = False
-            if cached_inputs and manifest_path.exists():
-                cached_signature = json.loads(manifest_path.read_text(encoding="utf-8"))
-                cache_matches = all(cached_signature.get(k) == signature[k] for k in ("size", "mtime_ns", "zip_sha256"))
-                if cache_matches and cached_signature != signature:
-                    manifest_path.write_text(json.dumps(signature), encoding="utf-8")
-            elif cached_inputs and extract_dir.stat().st_mtime_ns >= zip_stat.st_mtime_ns:
-                logger.warning("Reutilizando extraccion heredada sin manifiesto: %s", extract_dir)
-                manifest_path.write_text(json.dumps(signature), encoding="utf-8")
-                cache_matches = True
-
-            if False and modo_incremental and cache_matches and cached_inputs:
-                logger.info("Modo incremental: omitiendo %s (ZIP sin cambios)", info["yyyymm"])
-                _progress_bar("Progreso meses", completed, len(months_with_zip))
-                continue
-
-            if not cache_matches:
-                if extract_dir.exists() and cached_inputs:
-                    extract_dir = PROJECT_ROOT / "data" / "placsp_cache" / f"{info['yyyymm']}_{signature['zip_sha256'][:16]}_parser{ATOM_PARSER_VERSION}"
-                    manifest_path = extract_dir / ".auditpy_source.json"
-                if manifest_path.exists():
-                    cached_signature = json.loads(manifest_path.read_text(encoding="utf-8"))
-                    if cached_signature != signature:
-                        raise RuntimeError(f"Manifiesto de cache no coincide: {manifest_path}")
-                else:
-                    extract_dir.mkdir(parents=True, exist_ok=True)
-                    extract_zip(zip_path, extract_dir)
-                    manifest_path.write_text(json.dumps(signature), encoding="utf-8")
-
+            prepared_months.append(month)
             _progress_bar("Progreso meses", completed, len(months_with_zip))
         except Exception as exc:
             failed_months.append(info["yyyymm"])
@@ -435,13 +476,13 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
     merged = ContratoMemoryRepository()
     # Count total XML files for progress
     total_xml = 0
-    for month in months_with_zip:
+    for month in prepared_months:
         extract_dir = month_info[month]["extract_dir"]
         if extract_dir.exists():
             total_xml += len(list(extract_dir.rglob("*.atom"))) + len(list(extract_dir.rglob("*.xml")))
     processed_xml = 0
     files_found = total_xml
-    for completed, month in enumerate(months_with_zip, 1):
+    for completed, month in enumerate(prepared_months, 1):
         info = month_info[month]
         extract_dir = info["extract_dir"]
         if not extract_dir.exists():

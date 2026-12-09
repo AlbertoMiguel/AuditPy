@@ -23,16 +23,15 @@ datos no permiten evaluar un indicador.
   SHA-256 del ZIP y versión del parser.
 - Opción para limpiar la caché persistente configurada.
 
-La CLI acepta `--incremental`, pero actualmente no omite el reprocesamiento de
-los meses sin cambios: esa rama está desactivada porque no hay una caché
-persistente y validada de contratos procesados que permita reconstruir el
-resultado completo al saltarse un mes. No debe interpretarse como una mejora
-de tiempo activa.
+`--incremental` está obsoleta y se conserva temporalmente por compatibilidad:
+no omite el reprocesamiento ni acelera la ejecución. El flujo reutiliza la
+extracción de un ZIP cuando su manifiesto de fuente coincide, pero vuelve a
+parsear los archivos extraídos en cada ejecución.
 
 `--dry-run` evita las exportaciones posteriores de auditoría, alertas,
-indicadores y visor. En el flujo anual PLACSP, el pipeline aún guarda su
-resumen de ejecución; por tanto, el modo no es completamente libre de
-escrituras.
+indicadores y visor. En el flujo anual PLACSP, el pipeline puede descargar ZIP,
+actualizar la caché y sus manifiestos, y guardar el resumen de ejecución. Por
+tanto, no es un modo sin escrituras.
 
 ### Alertas e indicadores
 
