@@ -181,6 +181,39 @@ CLI.
 - [ ] Las dependencias entre capas siguen pasando el test de arquitectura.
 - [ ] No se rompe compatibilidad sin una decisión explícita.
 
+## Fase 6 — Explorar el cotejo con portales de transparencia
+
+**Prioridad:** baja; iniciar solo después de estabilizar las fases prioritarias.
+
+**Estado:** pendiente.
+
+- [ ] Identificar qué portal o portales se quieren cotejar y qué conjuntos de
+  datos publican; no asumir que existe una interfaz común entre portales.
+- [ ] Verificar que el acceso a los datos es público y documentado, y determinar
+  si hay API, descarga estructurada o condiciones de uso y límites de consulta.
+- [ ] Definir una estrategia de correspondencia que priorice identificadores de
+  expediente o anuncio y especifique criterios secundarios cuando falten.
+- [ ] Acordar qué campos se comparan, por ejemplo órgano, proveedor, fechas e
+  importes, teniendo en cuenta sus definiciones y posibles diferencias.
+- [ ] Probar el cotejo con una muestra revisada manualmente antes de decidir si
+  se integra como fuente recurrente.
+- [ ] Presentar coincidencias, discrepancias y casos no evaluables con la
+  procedencia de cada dato; no sobrescribir silenciosamente los datos de origen
+  ni tratar una discrepancia como prueba de irregularidad.
+- [ ] Mantener pruebas reproducibles con datos de ejemplo; no depender de
+  consultas de red en la suite habitual.
+
+**Criterios de aceptación**
+
+- [ ] Hay al menos una fuente objetivo con acceso, formato y alcance
+  documentados.
+- [ ] La estrategia de correspondencia y sus limitaciones se prueban con una
+  muestra revisada manualmente.
+- [ ] Cada cotejo conserva la procedencia y distingue coincidencias,
+  discrepancias y resultados no evaluables.
+- [ ] La integración no altera los datos de origen ni genera conclusiones
+  jurídicas a partir de discrepancias.
+
 ## Orden recomendado y dependencias
 
 1. Acordar primero el contrato de `--incremental` y `--dry-run` (Fase 1).
@@ -191,6 +224,8 @@ CLI.
    (Fase 4).
 5. Revisar DTOs y utilidades solo cuando haya evidencia de acoplamiento que
    justifique el cambio (Fase 5).
+6. Explorar el cotejo con portales de transparencia una vez estabilizadas las
+   rutas operativas y definidos los datos que se quieren contrastar (Fase 6).
 
 No se deben activar atajos incrementales, alterar umbrales ni ampliar la
 clasificación legal antes de satisfacer sus criterios de aceptación.
