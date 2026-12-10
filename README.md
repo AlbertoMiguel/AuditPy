@@ -1,5 +1,9 @@
 # AuditPy - Revisión de contratación pública en España
 
+[![CI](https://github.com/AlbertoMiguel/AuditPy/actions/workflows/ci.yml/badge.svg)](https://github.com/AlbertoMiguel/AuditPy/actions/workflows/ci.yml)
+![Python 3.10 to 3.14](https://img.shields.io/badge/Python-3.10%20to%203.14-blue?logo=python&logoColor=white)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue)](https://polyformproject.org/licenses/noncommercial/1.0.0)
+
 ## Indicios explicables para revisión humana
 
 ### Documentación y planificación
@@ -234,3 +238,12 @@ contractual incluye `codigo_procedimiento`,
 `estado_codigo_procedimiento` y su etiqueta conocida; el resumen indica cuántas
 entradas carecían de código o tenían un código no reconocido y cuántos
 registros de cada estado se conservaron.
+
+## Licencia
+
+El material original de AuditPy se ofrece bajo la
+[PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0).
+Consulta [LICENSE](LICENSE) y el texto oficial para conocer sus permisos,
+definiciones y condiciones. Los materiales de terceros quedan sujetos a sus
+propias licencias. Esta licencia restringe el uso comercial y no es una
+licencia open source aprobada por la OSI.
