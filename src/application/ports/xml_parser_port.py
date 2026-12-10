@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 from typing import Iterator
 
-from ..ports.contrato_repository import ContratoDTO
+from ..models.contrato_dto import ContratoDTO
 
 
 class XMLParserPort(ABC):

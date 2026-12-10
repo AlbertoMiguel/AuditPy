@@ -20,6 +20,9 @@ AuditPy/
 │       ├── INFORME_VERIFICACION_2025.md
 │       └── INFORME_VERIFICACION_JURIDICA.md
 ├── reports/                           # Informes generados
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── scripts/                           # Utilidades y fachadas de compatibilidad
 │   └── download_and_filter_placsp.py
 ├── src/
@@ -72,7 +75,8 @@ AuditPy/
 │   ├── integration/
 │   └── conftest.py
 ├── pytest.ini
-└── requirements.txt
+├── requirements.txt
+└── requirements-dev.txt
 ```
 
 Los directorios `data/` y `reports/` contienen entradas y salidas de ejecución;
@@ -146,8 +150,17 @@ Desde la raíz del repositorio:
 
 ```powershell
 python -m pip install -r requirements.txt
+```
+
+Para instalar las dependencias de desarrollo y ejecutar toda la suite,
+incluidas las reglas de arquitectura:
+
+```powershell
+python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
+
+GitHub Actions prueba Python 3.10–3.14 en cada push y pull request.
 
 ## Informes y alcance de los indicadores
 

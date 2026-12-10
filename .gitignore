@@ -6,5 +6,6 @@ reports/*.html
 reports/*.json
 .auditpy_source.json
 *.atom
+!tests/fixtures/placsp/atom_test_feed.atom
 *.zip
 logs/*.log

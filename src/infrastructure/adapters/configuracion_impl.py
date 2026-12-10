@@ -221,6 +221,8 @@ class ConfiguracionImpl(ConfiguracionPort):
             return self._config.get('fuentes_externas', {}) or {}
         except Exception:
             return {}
+
+    def obtener_max_reintentos(self) -> int:
         try:
             return int(self._config['descarga']['max_reintentos'])
         except (KeyError, TypeError):

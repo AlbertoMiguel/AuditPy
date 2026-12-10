@@ -9,7 +9,8 @@ import csv
 import json
 from typing import Iterator
 from pathlib import Path
-from ...application.ports.xml_parser_port import XMLParserPort, ContratoDTO
+from ...application.models.contrato_dto import ContratoDTO
+from ...application.ports.xml_parser_port import XMLParserPort
 from urllib.request import urlopen
 from io import StringIO, BytesIO
 from urllib.error import HTTPError

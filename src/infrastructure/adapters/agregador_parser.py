@@ -2,7 +2,8 @@
 
 import logging
 from typing import Iterator, List
-from ...application.ports.xml_parser_port import XMLParserPort, ContratoDTO
+from ...application.models.contrato_dto import ContratoDTO
+from ...application.ports.xml_parser_port import XMLParserPort
 
 logger = logging.getLogger(__name__)
 

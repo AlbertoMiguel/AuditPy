@@ -5,7 +5,8 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from ...application.ports.contrato_repository import ContratoRepository, ContratoDTO
+from ...application.models.contrato_dto import ContratoDTO
+from ...application.ports.contrato_repository import ContratoRepository
 from ...domain.valueobjects.version_expediente import VersionExpediente
 
 
