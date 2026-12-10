@@ -1,7 +1,7 @@
 """Mapeos entre datos de transporte y el modelo de análisis del dominio."""
 
 from ...domain.entities.contrato import Contrato
-from ..ports.contrato_repository import ContratoDTO
+from ..models.contrato_dto import ContratoDTO
 
 
 def contrato_desde_dto(dto: ContratoDTO) -> Contrato:

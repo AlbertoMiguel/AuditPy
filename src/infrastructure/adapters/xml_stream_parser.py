@@ -9,7 +9,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Iterator, List, Optional
 import lxml.etree as etree
 
-from ...application.ports.xml_parser_port import XMLParserPort, ContratoDTO
+from ...application.models.contrato_dto import ContratoDTO
+from ...application.ports.xml_parser_port import XMLParserPort
 from ...config import resolve_path
 from ...domain.valueobjects.cif import CIF
 from ...domain.valueobjects.cpv_mapping import CPVMapping

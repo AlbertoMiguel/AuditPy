@@ -15,6 +15,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.domain.valueobjects.normalizador_texto import NormalizadorTexto
+from src.utils.normalizers import normalize_cif
 
 
 def test_normalizar():
@@ -41,6 +42,10 @@ def test_normalizar():
     # Vacío / solo espacios
     assert normalizador.normalizar("") == ""
     assert normalizador.normalizar("   ") == ""
+
+
+def test_normalizers_wrapper_keeps_legacy_cif_import_working():
+    assert normalize_cif("p-2800700c") == "P2800700C"
 
 
 if __name__ == "__main__":

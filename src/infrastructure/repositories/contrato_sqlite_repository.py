@@ -7,7 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from ...application.ports.contrato_repository import ContratoDTO, ContratoRepository
+from ...application.models.contrato_dto import ContratoDTO
+from ...application.ports.contrato_repository import ContratoRepository
 from ...domain.valueobjects.version_expediente import VersionExpediente
 
 
