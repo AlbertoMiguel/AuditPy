@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+      xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2">
+  <entry>
+    <id>urn:auditpy:test:announcement:001</id>
+    <updated>2025-01-03T00:00:00Z</updated>
+    <title>Expediente ficticio de contrato menor</title>
+    <cbc:ContractFolderID>TEST-EXP-MENOR-001</cbc:ContractFolderID>
+    <cbc:ProcedureCode>6</cbc:ProcedureCode>
+    <cac:TenderResult>
+      <cbc:ResultCode>8</cbc:ResultCode>
+      <cbc:AwardDate>2025-01-02</cbc:AwardDate>
+    </cac:TenderResult>
+  </entry>
+  <entry>
+    <id>urn:auditpy:test:announcement:002</id>
+    <updated>2025-01-04T00:00:00Z</updated>
+    <title>Expediente ficticio de procedimiento abierto</title>
+    <cbc:ContractFolderID>TEST-EXP-ABIERTO-001</cbc:ContractFolderID>
+    <cbc:ProcedureCode>1</cbc:ProcedureCode>
+    <cac:TenderResult>
+      <cbc:ResultCode>8</cbc:ResultCode>
+      <cbc:AwardDate>2025-01-03</cbc:AwardDate>
+    </cac:TenderResult>
+  </entry>
+</feed>

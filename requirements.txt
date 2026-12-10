@@ -1,5 +1,4 @@
 pyyaml>=6.0
 lxml>=4.9.0
-pytest>=8.0
-pytest-cov>=4.0
 rich>=13.0
+colorama>=0.4.6

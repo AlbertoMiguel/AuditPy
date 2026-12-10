@@ -7,7 +7,8 @@ para extraer contratos en forma de `ContratoDTO`.
 import logging
 from typing import Iterator
 from urllib.parse import urlparse
-from ...application.ports.xml_parser_port import XMLParserPort, ContratoDTO
+from ...application.models.contrato_dto import ContratoDTO
+from ...application.ports.xml_parser_port import XMLParserPort
 from .xml_stream_parser import XMLStreamParser
 
 logger = logging.getLogger(__name__)

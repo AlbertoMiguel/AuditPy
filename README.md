@@ -19,6 +19,9 @@
 AuditPy/
 ├── README.md
 ├── DOCUMENTACION.md
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── config/
 │   ├── config.yaml
 │   └── cpv_mapping.yaml
@@ -56,6 +59,7 @@ AuditPy/
 ├── scripts/
 │   └── download_and_filter_placsp.py  # Fachada de compatibilidad PLACSP
 ├── requirements.txt
+├── requirements-dev.txt
 └── pytest.ini
 ```
 
@@ -165,9 +169,20 @@ no sustituye la validación jurídica.
 ```bash
 cd d:\AuditPy
 python -m pip install -r requirements.txt
-python -m pytest -q
 python -m src.main
 ```
+
+Para instalar también las dependencias de desarrollo y ejecutar la suite
+(incluidos los tests de arquitectura):
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+La integración continua prueba Python 3.10, 3.11, 3.12, 3.13 y 3.14 en cada
+push y pull request. `requirements.txt` contiene dependencias de ejecución;
+`requirements-dev.txt` las incluye y añade pytest y pytest-cov.
 
 La suite incluye `tests/architecture/test_layer_dependencies.py`, que verifica
 estáticamente con AST las dependencias entre capas y no requiere herramientas
@@ -178,6 +193,17 @@ Para procesar los datos mensuales PLACSP descargados o disponibles en `data/`:
 ```bash
 python -m src.main --placsp-year 2025
 ```
+
+### Adaptadores opcionales
+
+`ExportadorJSON` y `ContratoSQLiteRepository` están disponibles como
+componentes reutilizables, pero no se integran en la CLI ni forman parte de
+las salidas generadas automáticamente. El exportador JSON produce un array
+UTF-8 sin BOM; los importes `Decimal` se escriben como cadenas para conservar
+su precisión y los campos `versiones`/`versiones_usadas` contienen JSON
+serializado como cadena. El repositorio SQLite persiste y reconstruye
+`ContratoDTO`, incluidos importes `Decimal` e historial `VersionExpediente`;
+su ciclo de vida se administra llamando a `cerrar()`.
 
 El proceso genera `auditoria_<año>_contratos.csv`, `alertas_<año>.csv`,
 `alertas.csv`, `indicadores_riesgo_<año>.csv`,

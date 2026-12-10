@@ -190,6 +190,9 @@ def download_file_stream(url: str, dest: Path, timeout: int = 60, progress_desc:
     import time as _time
     from urllib.request import urlopen, Request
 
+    if max_retries < 1:
+        raise ValueError("max_retries debe ser al menos 1")
+
     logger.info(f"Descargando {url} -> {dest}")
     last_exception = None
     for attempt in range(1, max_retries + 1):
@@ -199,10 +202,7 @@ def download_file_stream(url: str, dest: Path, timeout: int = 60, progress_desc:
                 logger.info("Reintento %s/%s para %s tras %.1fs", attempt, max_retries, url, delay)
                 _time.sleep(delay)
             if dest.exists():
-                try:
-                    dest.unlink()
-                except Exception:
-                    pass
+                dest.unlink()
 
             req = Request(url, headers={'User-Agent': 'AuditPy-Agent/1.0'})
             max_total = timeout * 4
@@ -246,11 +246,8 @@ def download_file_stream(url: str, dest: Path, timeout: int = 60, progress_desc:
         except Exception as e:
             last_exception = e
             logger.error("Error descargando %s (intento %s/%s): %s", url, attempt, max_retries, e)
-            try:
-                if dest.exists():
-                    dest.unlink()
-            except Exception:
-                pass
+            if dest.exists():
+                dest.unlink()
             if attempt == max_retries:
                 logger.error("Se agotaron los %s intentos para %s", max_retries, url)
                 raise
@@ -398,11 +395,12 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
 
     from src.infrastructure.adapters.placsp_atom_parser import PlacspAtomParser
     atom_parser = PlacspAtomParser(set(config.obtener_cifs_organo()), year)
-    failed_files: list = []
-    failed_months: list = []
+    failed_files: list[str] = []
+    failed_months: list[str] = []
+    failure_details: list[dict[str, str]] = []
     files_found = 0
     files_processed = 0
-    source_manifests: dict = {}
+    source_manifests: dict[str, dict[str, object]] = {}
     prepared_months: list[int] = []
 
     month_info = {}
@@ -439,8 +437,12 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
                 try:
                     future.result()
                 except Exception as exc:
-                    failed_months.append(month_info[m]["yyyymm"])
-                    logger.error("Fallo descarga mes %s: %s", month_info[m]["yyyymm"], exc)
+                    failed_month = month_info[m]["yyyymm"]
+                    failed_months.append(failed_month)
+                    failure_details.append(
+                        {"stage": "download", "month": failed_month, "error": str(exc)}
+                    )
+                    logger.error("Fallo descarga mes %s: %s", failed_month, exc)
 
     months_with_zip = [m for m, info in month_info.items()
                        if info["zip_dest"].exists() and info["zip_dest"].stat().st_size > 0]
@@ -469,6 +471,14 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
             _progress_bar("Progreso meses", completed, len(months_with_zip))
         except Exception as exc:
             failed_months.append(info["yyyymm"])
+            failure_details.append(
+                {
+                    "stage": "extraction",
+                    "month": info["yyyymm"],
+                    "path": str(zip_path),
+                    "error": str(exc),
+                }
+            )
             logger.exception("No se pudo preparar el ZIP %s: %s", zip_path, exc)
             _progress_bar("Progreso meses", completed, len(months_with_zip))
             continue
@@ -500,6 +510,13 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
                 files_processed += 1
             except Exception as e:
                 failed_files.append(str(xml_file))
+                failure_details.append(
+                    {
+                        "stage": "parsing",
+                        "path": str(xml_file),
+                        "error": str(e),
+                    }
+                )
                 logger.error("Error procesando %s: %s", xml_file, e)
             processed_xml += 1
             _progress_bar("Procesando XML", processed_xml, total_xml)
@@ -516,6 +533,13 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
                 files_processed += 1
             except Exception as e:
                 failed_files.append(str(xml_file))
+                failure_details.append(
+                    {
+                        "stage": "parsing",
+                        "path": str(xml_file),
+                        "error": str(e),
+                    }
+                )
                 logger.error("Error procesando %s: %s", xml_file, e)
             processed_xml += 1
             _progress_bar("Procesando XML", processed_xml, total_xml)
@@ -530,6 +554,7 @@ def run_year(year: int, config_path: str = 'config/config.yaml') -> ResultadoEje
         files_processed=files_processed,
         failed_files=failed_files,
         failed_months=failed_months,
+        failure_details=failure_details,
         source_manifests=source_manifests,
     )
 

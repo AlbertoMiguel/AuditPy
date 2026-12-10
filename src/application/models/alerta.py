@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Optional
 
-from ..ports.contrato_repository import ContratoDTO
+from .contrato_dto import ContratoDTO
 from ...domain.valueobjects.version_expediente import VersionExpediente
 
 

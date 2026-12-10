@@ -1,7 +1,7 @@
 """Tests de integración: parser ATOM (PLACSP) y flujo completo.
 
 Usa `re` para validaciones de formato y demuestra que el parser puede
-procesar feeds ATOM reales de PLACSP sin detener el lote.
+procesar un feed ATOM sintético sin detener el lote.
 """
 
 import re
@@ -64,30 +64,24 @@ def test_parser_ayuda_re_en_fallback():
     assert "CON-2024-001" in coincidencias
 
 
-def test_feed_atom_real_no_lanza_nameerror(project_root):
-    rutas = list((project_root / "data").glob("placsp_*/*.atom"))
-    assert rutas
-    repo = process_xml_file(rutas[0])
-    assert repo.obtener_count() >= 0
-
-
-def test_feed_atom_real_conserva_procedimientos_reconocidos(project_root):
-    ruta = (
-        project_root
-        / "data"
-        / "placsp_202501"
-        / "licitacionesPerfilesContratanteCompleto3_20250102_175752.atom"
-    )
+def test_feed_atom_sintetico_se_procesa_sin_error(project_root):
+    ruta = project_root / "tests" / "fixtures" / "placsp" / "atom_test_feed.atom"
     repo = process_xml_file(ruta)
-    contratos = repo.obtener_todos()
-    assert all(
-        c.cbc_contracting_authority_id in {"P2800700C", "A81883316", "P2800060B"}
-        for c in contratos
-    )
-    assert all(
-        c.es_contrato_menor == (c.codigo_procedimiento == "6")
-        for c in contratos
-    )
+
+    assert repo.obtener_count() == 2
+
+def test_feed_atom_sintetico_conserva_procedimientos_reconocidos(project_root):
+    ruta = project_root / "tests" / "fixtures" / "placsp" / "atom_test_feed.atom"
+    repo = process_xml_file(ruta)
+    contratos = {c.identificador_expediente: c for c in repo.obtener_todos()}
+
+    assert set(contratos) == {"TEST-EXP-MENOR-001", "TEST-EXP-ABIERTO-001"}
+    assert contratos["TEST-EXP-MENOR-001"].codigo_procedimiento == "6"
+    assert contratos["TEST-EXP-MENOR-001"].estado_codigo_procedimiento == "reconocido"
+    assert contratos["TEST-EXP-MENOR-001"].es_contrato_menor is True
+    assert contratos["TEST-EXP-ABIERTO-001"].codigo_procedimiento == "1"
+    assert contratos["TEST-EXP-ABIERTO-001"].estado_codigo_procedimiento == "reconocido"
+    assert contratos["TEST-EXP-ABIERTO-001"].es_contrato_menor is False
 
 
 def test_xml_pipeline_retains_missing_and_unknown_procedure_codes(tmp_path):

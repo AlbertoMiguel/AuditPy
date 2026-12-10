@@ -48,6 +48,16 @@ def test_ventana_temporal_tiene_una_sola_fuente_de_configuracion(project_root):
     )
 
 
+def test_configuracion_expone_numero_de_reintentos_de_descarga(tmp_path):
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        yaml.safe_dump({"descarga": {"max_reintentos": 5}}),
+        encoding="utf-8",
+    )
+
+    assert ConfiguracionImpl(str(config_path)).obtener_max_reintentos() == 5
+
+
 def test_umbrales_compatibles_proceden_de_bandas_y_acumulados_heuristicos():
     umbrales = ConfiguracionImpl().obtener_umbrales()
 

@@ -112,7 +112,10 @@ heurísticos y descarga se encuentra en `config/config.yaml`. El mapeo de
 divisiones CPV está en `config/cpv_mapping.yaml`. Revise esos ficheros antes
 de usar el sistema con otra entidad.
 
-Requiere Python 3.10 o posterior y las dependencias de `requirements.txt`.
+AuditPy soporta Python 3.10–3.14. Para ejecutar la aplicación, instala las
+dependencias de runtime de `requirements.txt`. Para contribuir y ejecutar los
+tests, instala `requirements-dev.txt`, que incluye las dependencias de runtime
+y las herramientas de pruebas.
 Desde la raíz del repositorio:
 
 ```powershell
@@ -149,8 +152,12 @@ python -m src.main --limpiar-cache
 Ejecutar la suite completa, incluidos los tests de arquitectura:
 
 ```powershell
+python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
+
+GitHub Actions ejecuta esa suite para Python 3.10, 3.11, 3.12, 3.13 y 3.14 en
+cambios enviados por push o pull request.
 
 ## Planificación
 

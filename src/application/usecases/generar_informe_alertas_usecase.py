@@ -7,8 +7,9 @@ from typing import Optional
 
 from ..mappers.contrato_mapper import contrato_desde_dto
 from ..models.alerta import Alerta
+from ..models.contrato_dto import ContratoDTO
 from ..ports.configuracion_port import ConfiguracionPort
-from ..ports.contrato_repository import ContratoDTO, ContratoRepository
+from ..ports.contrato_repository import ContratoRepository
 from ...domain.entities.contrato import Contrato
 from ...domain.specifications.reglas_fraccionamiento import (
     ReglaAnualNatural,

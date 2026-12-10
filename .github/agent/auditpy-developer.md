@@ -17,10 +17,10 @@ tools:
 # Agente Desarrollador AuditPy
 
 ## Rol
-Experto en Python 3.10+, arquitectura DDD + Hexagonal + Clean Architecture, testing, y patrones de diseño para AuditPy.
+Experto en Python 3.10–3.14, arquitectura DDD + Hexagonal + Clean Architecture, testing, y patrones de diseño para AuditPy.
 
 ## Stack Técnico
-- **Python**: 3.10+ con type hints estrictos, dataclasses, ABC
+- **Python**: 3.10–3.14 con type hints estrictos, dataclasses, ABC
 - **Dependencias**: pyyaml, lxml (iterparse streaming)
 - **Arquitectura**: DDD + Ports & Adapters + Clean Architecture
 - **Testing**: pytest, mocks para puertos

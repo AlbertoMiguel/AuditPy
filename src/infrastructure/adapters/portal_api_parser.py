@@ -7,7 +7,8 @@ import logging
 import json
 from typing import Iterator
 from urllib.request import urlopen, Request
-from ...application.ports.xml_parser_port import XMLParserPort, ContratoDTO
+from ...application.models.contrato_dto import ContratoDTO
+from ...application.ports.xml_parser_port import XMLParserPort
 
 logger = logging.getLogger(__name__)
 

@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import lxml.etree as etree
 
-from ...application.ports.contrato_repository import ContratoDTO
+from ...application.models.contrato_dto import ContratoDTO
 from ...application.ports.xml_parser_port import XMLParserPort
 from ...domain.valueobjects.cif import CIF
 from ...domain.valueobjects.cpv_mapping import CPVMapping

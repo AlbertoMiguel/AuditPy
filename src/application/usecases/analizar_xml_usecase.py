@@ -3,7 +3,8 @@
 from typing import List, Iterator
 from dataclasses import dataclass
 
-from ..ports.contrato_repository import ContratoRepository, ContratoDTO
+from ..models.contrato_dto import ContratoDTO
+from ..ports.contrato_repository import ContratoRepository
 from ..ports.configuracion_port import ConfiguracionPort
 from ..ports.xml_parser_port import XMLParserPort
 from ...domain.valueobjects.cif import CIF
