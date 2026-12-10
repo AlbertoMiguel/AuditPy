@@ -1,8 +1,10 @@
 # Plan de mejoras futuras de AuditPy
 
-**Revisado:** 9 de diciembre de 2026
+**Revisado:** 10 de diciembre de 2026
 
-**Estado:** propuesta; fase 1 completada, resto de fases no iniciadas.
+**Estado:** fases 1–3 y 5 completadas; Fase 4 configurada y pendiente de su
+primera ejecución en CI; Fase 6 en investigación de fuentes, pendiente de
+seleccionar y cotejar una muestra.
 
 ## Objetivo
 
@@ -167,29 +169,80 @@ explícitos en el [informe de verificación jurídica](../validacion/INFORME_VER
 
 **Prioridad:** baja; ejecutar solo si reduce acoplamiento real.
 
-**Estado:** pendiente.
+**Estado:** completada; se separó el modelo de transporte del puerto y se
+documentaron los usos compartidos y de compatibilidad de `src/utils/`.
 
-- [ ] Revisar `ContratoDTO` en `src/application/ports/contrato_repository.py` y
-  separar el modelo de datos del contrato de persistencia solo si los
-  consumidores actuales lo justifican.
-- [ ] Definir qué utilidades de `src/utils/` son compartidas y cuáles son
+- [x] Revisar `ContratoDTO`: sus consumidores incluyen parsers, casos de uso,
+  mappers y repositorios, por lo que se ubicó como modelo en
+  `src/application/models/contrato_dto.py`, separado del puerto de persistencia.
+- [x] Definir qué utilidades de `src/utils/` son compartidas y cuáles son
   wrappers de compatibilidad; evitar convertir el paquete en una capa de
   dependencias sin límites claros.
-- [ ] Mantener imports de compatibilidad durante cualquier migración pública y
-  retirarlos solo con pruebas y documentación de migración.
+- [x] Mantener los imports anteriores de `ContratoDTO` y
+  `src.utils.normalizers.normalize_cif` mediante reexportaciones/wrapper
+  cubiertos por pruebas; no se retiran imports públicos.
 
 **Criterios de aceptación**
 
-- [ ] Los tipos de entrada, dominio y persistencia tienen responsabilidades
+- [x] Los tipos de entrada, dominio y persistencia tienen responsabilidades
   comprensibles y no duplican reglas de negocio.
-- [ ] Las dependencias entre capas siguen pasando el test de arquitectura.
-- [ ] No se rompe compatibilidad sin una decisión explícita.
+- [x] Las dependencias entre capas siguen pasando el test de arquitectura.
+- [x] No se rompe compatibilidad sin una decisión explícita.
 
 ## Fase 6 — Explorar el cotejo con portales de transparencia
 
 **Prioridad:** baja; iniciar solo después de estabilizar las fases prioritarias.
 
-**Estado:** pendiente.
+**Estado:** investigación inicial de fuentes completada; falta seleccionar la
+fuente de prueba y ejecutar un cotejo manual.
+
+### Fuentes identificadas para una prueba
+
+- **PLACSP:** su página oficial de [datos abiertos](https://contrataciondelestado.es/wps/portal/plataforma/datos_abiertos/!ut/p/z1/04_Sj9CPykssy0xPLMnMz0vMAfIjo8zinYItLBydDB0NDIxDLQwczQIDnS1dDIwMLI31wwkpiAJKG-AAjgZA_VFgJabGziZhXmEBZsGe7gYGnh5uLj6hhqYG7kZmUAV4zCjIjTDIdFRUBAD_nKPx/dz/d5/L2dJQSEvUUt3QS80TmxFL1o2XzhONThBQjFBME83OUQwUTNGOTQ2TlBQVDg3/)
+  ofrece conjuntos XML/ATOM basados en CODICE; distingue las licitaciones de
+  los contratos menores, que tienen un conjunto propio. Es la fuente de
+  referencia para contrastar publicaciones de perfiles alojados en la
+  plataforma.
+- **Alcorcón (entidad configurada):** el
+  [portal municipal de datos abiertos](https://datosabiertos.ayto-alcorcon.es/)
+  responde a la API CKAN, pero la búsqueda pública `package_search?q=contrato`
+  devolvió cero conjuntos. La página municipal de
+  [información sobre contratos](https://www.ayto-alcorcon.es/es/transparencia/publicidad-activa/informacion-en-materia-de-contratos-concesiones-convenios-encargos-y-subvenciones)
+  remite al Portal del Ciudadano; su [perfil del contratante](https://portalciudadano.ayto-alcorcon.es/portal/noEstatica.do?opc_id=271&ent_id=1&idioma=1)
+  indica que los procedimientos iniciados desde el 9 de marzo de 2018 se
+  publican en PLACSP. Hay además una publicación municipal descargable de
+  [contratos menores de 2021 (PDF)](https://www.ayto-alcorcon.es/es/node/479)
+  (523 KB). Es una posible muestra histórica para revisión manual, pero no se
+  ha extraído ni verificado su esquema y no se ha demostrado que sea una fuente
+  independiente de PLACSP.
+- **Ayuntamiento de Madrid (prueba técnica estructurada, no misma entidad):**
+  el conjunto oficial
+  [Contratos menores](https://datos.madrid.es/dataset/300253-0-contratos-actividad-menores)
+  ofrece recursos CSV/XLSX y licencia CC BY 4.0. El recurso CSV de 2024
+  (`300253-2-contratos-actividad-menores-csv`) está disponible en CKAN
+  DataStore; una consulta anónima indicó un total de 5.575 registros y expuso
+  campos como número de expediente, órgano, objeto, tipo, proveedor, importes
+  de licitación y
+  adjudicación **con IVA**, y fechas de adjudicación e inscripción. La
+  documentación oficial de la
+  [Action API de CKAN 2.10](https://docs.ckan.org/en/2.10/api/) especifica las
+  operaciones `package_search` y `datastore_search` y que se debe comprobar el
+  campo `success` de la respuesta.
+
+  **Consulta de ejemplo verificada:** buscar el expediente
+  `105/2023/02969` en ese recurso mediante
+  [`datastore_search`](https://datos.madrid.es/api/3/action/datastore_search?resource_id=300253-2-contratos-actividad-menores-csv&q=105%2F2023%2F02969&limit=5)
+  devuelve una fila. Es una muestra reproducible para probar lectura y
+  normalización de campos; no se ha confirmado que esa fila tenga una
+  publicación correspondiente en PLACSP. Al ser del Ayuntamiento de Madrid,
+  tampoco valida datos del Ayuntamiento de Alcorcón.
+
+**Recomendación provisional:** usar Madrid solo para comprobar el acceso a una
+API CKAN y el mapeo preliminar de campos. Para una prueba sustantiva de la
+entidad configurada, priorizar una fila de la publicación de Alcorcón de 2021
+y su publicación en PLACSP, una vez comprobado manualmente el PDF y localizado
+el expediente en los datos PLACSP. No comparar importes con IVA incluido con
+el valor estimado sin IVA ni deducir irregularidades de discrepancias.
 
 - [ ] Identificar qué portal o portales se quieren cotejar y qué conjuntos de
   datos publican; no asumir que existe una interfaz común entre portales.

@@ -10,6 +10,7 @@ AuditPy/
 ├── data/                              # Fuentes y caché PLACSP
 ├── docs/
 │   ├── arquitectura/
+│   │   ├── ARQUITECTURA_MULTIFUENTE_CONTRATACION.md
 │   │   └── ESTRUCTURA_COMPLETA.md
 │   ├── planes/
 │   │   ├── ESPECIFICACION_PLAN_MEJORAS.md
@@ -27,7 +28,8 @@ AuditPy/
 │   │   ├── mappers/
 │   │   │   └── contrato_mapper.py
 │   │   ├── models/
-│   │   │   └── alerta.py
+│   │   │   ├── alerta.py
+│   │   │   └── contrato_dto.py
 │   │   ├── ports/
 │   │   │   ├── configuracion_port.py
 │   │   │   ├── contrato_repository.py
@@ -95,7 +97,9 @@ La normalización del CIF se concentra en el value object `CIF`.
 ### Aplicación — `src/application/`
 
 - `ports/` define los límites que usan los casos de uso: repositorio,
-  configuración, parser y pipeline PLACSP.
+  configuración, parser y pipeline PLACSP. `ContratoDTO` está definido como
+  modelo de transporte en `models/contrato_dto.py`; los módulos de puerto
+  históricos lo reexportan por compatibilidad.
 - `usecases/` coordina operaciones y reglas de dominio.
 - `mappers/` convierte los DTO de entrada al modelo de dominio.
 - `models/` contiene modelos de resultado usados por los casos de uso y por
@@ -115,6 +119,10 @@ La infraestructura depende del dominio y de contratos de aplicación
 (`ports/` y modelos de salida), pero no de los casos de uso, la CLI ni los
 scripts.
 
+La propuesta para incorporar portales de contratación adicionales, preservar
+procedencia y aislar los conectores del análisis actual está en
+[ARQUITECTURA_MULTIFUENTE_CONTRATACION.md](./ARQUITECTURA_MULTIFUENTE_CONTRATACION.md).
+
 ### Entrada y compatibilidad
 
 `src/main.py` analiza las opciones CLI y ensambla dependencias concretas para
@@ -122,9 +130,12 @@ ejecutar la aplicación. La implementación del proceso anual PLACSP está en
 `src/infrastructure/adapters/placsp_pipeline.py`; `scripts/download_and_filter_placsp.py`
 se conserva como fachada de compatibilidad y no como implementación paralela.
 
-`src/utils/` reúne utilidades compartidas y wrappers de compatibilidad. La
-prueba de arquitectura también impide que este paquete dependa de capas
-externas.
+`src/utils/` contiene dos utilidades con responsabilidades distintas:
+`versiones.py` es el serializador común del historial usado por exportadores,
+y `normalizers.py` conserva el import histórico `normalize_cif` delegando al
+value object `CIF`. No hay dependencias desde el dominio hacia ese wrapper; se
+mantiene por compatibilidad. La prueba de arquitectura impide que este paquete
+dependa de aplicación o infraestructura.
 
 ## Organización y verificación de tests
 
