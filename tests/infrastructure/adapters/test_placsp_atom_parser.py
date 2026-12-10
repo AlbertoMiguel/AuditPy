@@ -17,7 +17,7 @@ def _entry(
     year: int = 2025,
     procedure: Optional[str] = "6",
     winner: bool = True,
-    result_code: int = 8,
+    result_code: Optional[int] = 8,
     winner_cif: str = "A81883316",
     procedure_nil: bool = False,
     type_code: str = "2",
@@ -59,6 +59,11 @@ def _entry(
     estimated_amount = (
         f"<cbc:EstimatedOverallContractAmount currencyID=\"EUR\">{estimated}</cbc:EstimatedOverallContractAmount>"
         if estimated is not None
+        else ""
+    )
+    result_code_element = (
+        f"<cbc:ResultCode>{result_code}</cbc:ResultCode>"
+        if result_code is not None
         else ""
     )
     planned_period_xml = (
@@ -104,7 +109,7 @@ def _entry(
       {planned_period_xml}
       <cbc:ContractFormalizationDate>{year}-04-25</cbc:ContractFormalizationDate>
       <cac:TenderResult>
-        <cbc:ResultCode>{result_code}</cbc:ResultCode>
+        {result_code_element}
         <cbc:AwardDate>{year}-04-20</cbc:AwardDate>
         <cbc:StartDate>{year}-05-01</cbc:StartDate>
         <cbc:ReceivedTenderQuantity>2</cbc:ReceivedTenderQuantity>
@@ -133,6 +138,8 @@ def test_atom_parser_uses_award_date_net_amount_and_minor_scope(tmp_path: Path):
         {_entry("NO-PROCEDURE-UNKNOWN-TYPE", procedure=None, type_code="", cpv="99900000")}
         {_entry("NO-AMOUNT", amount=None)}
         {_entry("WITH-ESTIMATE", estimated="14500.00")}
+        {_entry("UNKNOWN-RESULT", result_code=99)}
+        {_entry("MISSING-RESULT", result_code=None)}
         </feed>""",
         encoding="utf-8",
     )
@@ -140,7 +147,7 @@ def test_atom_parser_uses_award_date_net_amount_and_minor_scope(tmp_path: Path):
     parser = PlacspAtomParser({"P2800700C"}, 2025)
     contracts = list(parser.parsear_streaming(str(feed)))
 
-    assert len(contracts) == 12
+    assert len(contracts) == 14
     contracts_by_id = {contract.identificador_expediente: contract for contract in contracts}
     contract = contracts_by_id["ACCEPTED"]
     assert contract.identificador_expediente == "ACCEPTED"
@@ -169,6 +176,8 @@ def test_atom_parser_uses_award_date_net_amount_and_minor_scope(tmp_path: Path):
     assert contracts_by_id["BAD-CIF"].cbc_company_id == ""
     assert contracts_by_id["NO-AMOUNT"].cbc_total_amount is None
     assert contracts_by_id["WITH-ESTIMATE"].valor_estimado == Decimal("14500.00")
+    assert contracts_by_id["UNKNOWN-RESULT"].estado_adjudicacion == "99"
+    assert contracts_by_id["MISSING-RESULT"].estado_adjudicacion == ""
     for identifier in ("EMPTY-PROCEDURE", "NULL-PROCEDURE", "MISSING-PROCEDURE"):
         retained = contracts_by_id[identifier]
         assert retained.codigo_procedimiento == ""
@@ -188,6 +197,8 @@ def test_atom_parser_uses_award_date_net_amount_and_minor_scope(tmp_path: Path):
     assert unknown_type.es_contrato_menor is False
     assert parser.estadisticas["procedimientos_reconocidos_no_menores"] == 1
     assert parser.estadisticas["descartadas_estado_no_adjudicado"] == 1
+    assert parser.estadisticas["registros_resultado_no_reconocido"] == 1
+    assert parser.estadisticas["registros_sin_resultado_adjudicacion"] == 1
     assert parser.estadisticas["descartadas_fuera_periodo"] == 1
     assert parser.estadisticas["registros_sin_cif_adjudicatario"] == 2
     assert parser.estadisticas["registros_cif_adjudicatario_invalido"] == 1

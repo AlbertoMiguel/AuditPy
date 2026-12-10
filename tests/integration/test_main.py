@@ -33,7 +33,7 @@ class EmptyConfig:
         return {
             "umbral_legal": {
                 "lcsp": {
-                    "vigente_desde": "2020-02-06",
+                    "vigente_desde": "2018-03-09",
                     "base_importe": "valor_estimado_sin_iva",
                     "suministros_servicios_eur": 15000,
                     "obras_eur": 40000,
@@ -137,6 +137,65 @@ def test_parse_args_preserves_year_aliases_and_mode_flags():
     assert options.dry_run
     assert options.incremental
     assert options.limpiar_cache
+
+
+def test_incremental_flag_is_deprecated_and_dry_run_skips_final_exports(
+    tmp_path,
+    caplog,
+):
+    repo = ContratoMemoryRepository()
+
+    class FakePipeline:
+        called = False
+
+        def ejecutar(self, year, config_path):
+            self.called = True
+            return SimpleNamespace(
+                repositorio=repo,
+                errores=[],
+                resumen_path=tmp_path / f"resumen_auditoria_{year}.json",
+            )
+
+    pipeline = FakePipeline()
+
+    def unexpected_export(*_args):
+        raise AssertionError("dry-run no debe exportar informes finales")
+
+    status = run_application(
+        parse_args(
+            [
+                "--placsp-year",
+                "2025",
+                "--incremental",
+                "--dry-run",
+            ]
+        ),
+        config_factory=lambda _path: EmptyConfig(tmp_path),
+        placsp_pipeline=pipeline,
+        auditoria_exporter=unexpected_export,
+    )
+
+    assert status == 0
+    assert pipeline.called
+    assert "--incremental está obsoleta" in caplog.text
+
+
+def test_pipeline_partial_errors_return_nonzero(tmp_path):
+    class FakePipeline:
+        def ejecutar(self, year, config_path):
+            return SimpleNamespace(
+                repositorio=ContratoMemoryRepository(),
+                errores=["Mes 202501"],
+                resumen_path=tmp_path / f"resumen_auditoria_{year}.json",
+            )
+
+    status = run_application(
+        parse_args(["--placsp-year", "2025", "--dry-run"]),
+        config_factory=lambda _path: EmptyConfig(tmp_path),
+        placsp_pipeline=FakePipeline(),
+    )
+
+    assert status == 1
 
 
 def test_pipeline_failure_returns_nonzero_with_injected_ports(tmp_path):

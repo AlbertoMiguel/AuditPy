@@ -216,10 +216,10 @@ que los casos de uso dependan de detalles concretos.
 
 **Deuda conservada**
 
-`--incremental` sigue reconocido para no cambiar la interfaz, pero no activa un
-salto del reprocesamiento. El código previo tenía esa rama deshabilitada; no se
-reactivó porque omitir la lectura de los XML sin un caché de contratos
-persistente produciría resultados incompletos.
+`--incremental` se conserva temporalmente por compatibilidad, pero está
+obsoleta, avisa al usarse y no activa un salto del reprocesamiento. No hay una
+caché persistente de contratos; los XML extraídos se vuelven a parsear en cada
+ejecución.
 
 **Criterios de aceptación**
 

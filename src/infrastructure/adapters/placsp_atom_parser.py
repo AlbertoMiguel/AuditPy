@@ -13,12 +13,15 @@ from ...application.ports.contrato_repository import ContratoDTO
 from ...application.ports.xml_parser_port import XMLParserPort
 from ...domain.valueobjects.cif import CIF
 from ...domain.valueobjects.cpv_mapping import CPVMapping
+from ...domain.valueobjects.estado_adjudicacion import (
+    CODIGOS_RESULTADO_ADJUDICACION,
+    CODIGOS_RESULTADO_SIN_ADJUDICACION,
+)
 from .placsp_procedure_code import clasificar_codigo_procedimiento
 
 logger = logging.getLogger(__name__)
 
 ATOM_NAMESPACE = "http://www.w3.org/2005/Atom"
-AWARD_RESULT_CODES = {"1", "2", "8", "9"}
 CONTRACT_TYPE_CODES = {
     "1": "suministros",
     "2": "servicios",
@@ -115,9 +118,16 @@ class PlacspAtomParser(XMLParserPort):
                 continue
             if not award_date:
                 self.estadisticas["registros_sin_fecha_adjudicacion"] += 1
-            if result_code and result_code not in AWARD_RESULT_CODES:
+            if result_code in CODIGOS_RESULTADO_SIN_ADJUDICACION:
                 self.estadisticas["descartadas_estado_no_adjudicado"] += 1
                 continue
+            if not result_code:
+                self.estadisticas["registros_sin_resultado_adjudicacion"] += 1
+            elif (
+                result_code not in CODIGOS_RESULTADO_ADJUDICACION
+                and result_code not in CODIGOS_RESULTADO_SIN_ADJUDICACION
+            ):
+                self.estadisticas["registros_resultado_no_reconocido"] += 1
 
             winner = next(
                 (node for node in result.iter() if self._nombre_local(node) == "WinningParty"),

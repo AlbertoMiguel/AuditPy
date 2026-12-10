@@ -1,8 +1,8 @@
 # Plan de mejoras futuras de AuditPy
 
-**Revisado:** 4 de diciembre de 2026
+**Revisado:** 9 de diciembre de 2026
 
-**Estado:** propuesta; ninguna tarea de este plan se considera iniciada.
+**Estado:** propuesta; fase 1 completada, resto de fases no iniciadas.
 
 ## Objetivo
 
@@ -19,16 +19,16 @@ CLI.
 - El pipeline PLACSP tiene reintentos configurables, descarga con timeout,
   extracción mensual y manifiestos que registran tamaño, fecha de modificación,
   SHA-256 del ZIP y versión del parser.
-- `--incremental` y `modo_incremental` existen, pero la rama que omitiría meses
-  sin cambios está desactivada. El flujo sigue procesando los anuncios para
-  reconstruir el repositorio en memoria; no hay una caché persistente validada
-  de contratos procesados que permita omitirlo sin perder resultados.
-- La condición actual de reutilización del manifiesto compara tamaño, fecha y
-  SHA-256, pero no incluye `parser_version`; la política de invalidación debe
-  corregirse antes de apoyar resultados en esa caché.
+- `--incremental` se conserva temporalmente por compatibilidad, pero está
+  obsoleta y no omite el reprocesamiento. Se reutiliza la extracción del ZIP
+  solo si coincide el manifiesto de fuente; los archivos extraídos se vuelven
+  a parsear en cada ejecución. No existe caché persistente de contratos.
+- El manifiesto de extracción compara tamaño, fecha y SHA-256 del ZIP.
+  `parser_version` se registra como metadato, pero no invalida los archivos
+  extraídos porque el parser vuelve a procesarlos en cada ejecución.
 - `--dry-run` evita las exportaciones finales de auditoría, alertas,
-  indicadores y visor. En PLACSP, el pipeline todavía escribe el resumen de
-  ejecución; por tanto, hoy no equivale a una ejecución sin escrituras.
+  indicadores y visor. En PLACSP, el pipeline puede descargar ZIP, actualizar
+  la caché y sus manifiestos y escribir el resumen de ejecución.
 - Existe un módulo para exportar alertas a JSON y otro para persistencia
   SQLite, pero no están conectados al flujo principal de `src/main.py`. El
   contrato de tipos del módulo SQLite aún debe verificarse antes de considerarlo
@@ -37,70 +37,74 @@ CLI.
   cobertura indicó cobertura parcial del pipeline y ninguna ejecución de los
   módulos JSON y SQLite; las cifras deben usarse como diagnóstico, no como
   objetivo global automático.
-- La interpretación jurídica de umbrales, estados de adjudicación, campos
-  económicos y ámbito de aplicación requiere revisión externa.
+- Las decisiones de umbrales, estados e importes para el alcance configurado
+  se aprobaron tras revisión experta; permanecen sin confirmar la lista CODICE
+  por anuncio, el estado del XML local y el historial de anulaciones/modificaciones.
 
 ## Fase 1 — Definir y corregir los modos de operación
 
 **Prioridad:** alta.
 
-**Estado:** pendiente.
+**Estado:** completada.
 
-- [ ] Decidir y documentar qué garantiza `--incremental`: mismo resultado que
-  un procesamiento completo, con menor trabajo solo cuando la entrada y las
-  condiciones de procesamiento no han cambiado.
-- [ ] Diseñar la persistencia de contratos procesados por mes, o decidir
-  explícitamente retirar/deprecar el modo incremental si su coste o complejidad
-  no se justifica.
-- [ ] Definir una clave de caché que considere, como mínimo, SHA-256 de la
-  fuente, versión del parser, versión del formato persistido y huella de la
-  configuración relevante.
-- [ ] Guardar resultados de caché de forma atómica y marcar un mes como válido
-  solo cuando la descarga, extracción y parseo hayan terminado correctamente.
-- [ ] Invalidar la caché ante cambios en fuente, parser, configuración o formato;
-  no reutilizar resultados parciales ni manifiestos inválidos.
-- [ ] Asegurar que un fallo de un mes no produzca un resultado de éxito
-  incompleto ni evite reprocesarlo en la ejecución siguiente.
-- [ ] Aclarar el alcance de `--dry-run`: o bien hacerlo sin escrituras,
-  incluyendo el resumen PLACSP, o bien cambiar su descripción para indicar qué
-  artefactos sí puede escribir.
-- [ ] Añadir tests de equivalencia entre ejecución completa e incremental,
-  invalidación de caché, fallo parcial, reintento y semántica de `--dry-run`.
+- [x] Decidir y documentar que `--incremental` está obsoleta, se acepta por
+  compatibilidad y no omite el reprocesamiento; cada ejecución vuelve a parsear
+  todos los XML disponibles.
+- [x] Descartar por ahora la caché persistente de contratos procesados. La
+  caché actual se limita a la extracción de ZIP y no evita el parseo.
+- [x] Reutilizar una extracción solo cuando su manifiesto coincide con la
+  fuente; no confiar en extracciones heredadas o incompletas sin manifiesto.
+  Escribir el manifiesto de forma atómica después de extraer correctamente.
+- [x] Usar la extracción correspondiente al ZIP actual y no procesar los meses
+  cuya preparación haya fallado.
+- [x] Definir `--dry-run` como omisión de informes finales; en PLACSP puede
+  descargar y actualizar caché, manifiestos y resumen de ejecución.
+- [x] Añadir tests de invalidación por cambios en el ZIP, rechazo de
+  extracciones sin manifiesto, reintento, fallo parcial y semántica de
+  `--dry-run`.
 
 **Criterios de aceptación**
 
-- [ ] Una ejecución incremental válida produce los mismos contratos, alertas,
-  indicadores y contadores que una ejecución completa con las mismas fuentes.
-- [ ] Cambios de fuente, parser o configuración invalidan la caché afectada.
-- [ ] Ningún mes incompleto o fallido se omite en la siguiente ejecución.
-- [ ] El comportamiento de `--dry-run` está descrito y probado sin
-  ambigüedades.
+- [x] `--incremental` avisa que está obsoleta y no cambia el comportamiento:
+  todos los XML extraídos se vuelven a procesar.
+- [x] Un cambio de ZIP no reutiliza una extracción de otra fuente. La versión
+  del parser se conserva en el manifiesto como metadato; no hay caché de
+  resultados parseados que requiera invalidarla.
+- [x] Los meses que no se pudieron preparar no se procesan y cualquier error
+  parcial del pipeline produce un código de salida distinto de cero; una
+  ejecución posterior vuelve a intentar preparar los ZIP.
+- [x] El alcance de `--dry-run` está descrito y probado: omite informes finales,
+  pero no promete una ejecución PLACSP sin escrituras.
 
 ## Fase 2 — Validar las reglas de dominio pendientes
 
 **Prioridad:** alta; requiere revisión de una persona experta.
 
-**Estado:** bloqueada hasta disponer de validación.
+**Estado:** completada para el alcance aprobado por la persona usuaria el
+09/12/2026. Las incertidumbres de fuente y los datos no evaluables se mantienen
+explícitos en el [informe de verificación jurídica](../validacion/INFORME_VERIFICACION_JURIDICA.md).
 
-- [ ] Confirmar la interpretación y vigencia de los umbrales por tipo de
-  entidad, contrato y periodo.
-- [ ] Revisar qué estados y códigos de procedimiento permiten cada indicador,
-  y cómo tratar anulaciones, modificaciones y adjudicaciones no firmes.
-- [ ] Validar la semántica fiscal y el uso de valor estimado, importe neto,
-  importe bruto y otras bases económicas publicadas.
-- [ ] Documentar fuente, fecha de vigencia, alcance y responsable de cada
-  decisión.
-- [ ] Mantener como heurística o no evaluable cualquier decisión que no haya
-  sido validada; no convertirla silenciosamente en una regla legal.
-- [ ] Añadir casos de prueba para los límites y estados una vez aprobadas las
-  decisiones.
+- [x] Confirmar umbrales de 15.000/40.000 EUR, comparación estricta, valor
+  estimado sin IVA y vigencia desde 2018-03-09 para las entidades configuradas.
+- [x] Mantener `ProcedureCode=6` como criterio técnico, no como calificación
+  jurídica automática.
+- [x] Incluir los estados `1`, `2`, `8` y `9` en todos los indicadores actuales,
+  conservando el código exacto y sin presentarlos como equivalentes jurídicos.
+- [x] Excluir los códigos 3–7 conocidos como no adjudicados; conservar los
+  códigos ausentes o no reconocidos como NO EVALUABLE.
+- [x] Usar el valor estimado solo para la comparación legal; mantener los
+  importes adjudicados como aproximaciones heurísticas identificadas.
+- [x] Documentar alcance, fuentes, aprobación y limitaciones. Los casos sin
+  versión CODICE comprobable, sin estado en XML local o sin historial de
+  modificaciones/anulaciones no se interpretan jurídicamente.
+- [x] Añadir y ejecutar pruebas dirigidas de umbrales, fechas y estados.
 
 **Criterios de aceptación**
 
-- [ ] Cada decisión normativa tiene respaldo y alcance documentados.
-- [ ] La especificación, configuración, código y tests coinciden con las
+- [x] Cada decisión aprobada tiene respaldo y alcance documentados.
+- [x] La especificación, configuración, código y tests coinciden con las
   decisiones aprobadas.
-- [ ] Las salidas siguen identificando indicios como elementos de revisión, no
+- [x] Las salidas siguen identificando indicios como elementos de revisión, no
   como conclusiones jurídicas.
 
 ## Fase 3 — Probar rutas operativas y adaptadores no integrados
@@ -217,8 +221,8 @@ CLI.
 ## Orden recomendado y dependencias
 
 1. Acordar primero el contrato de `--incremental` y `--dry-run` (Fase 1).
-2. Solicitar en paralelo la validación externa de reglas y campos (Fase 2);
-   mantenerla bloqueada hasta recibir decisiones verificables.
+2. Con las decisiones aprobadas de la Fase 2, continuar con la Fase 3;
+   cualquier nueva entidad o fuente requiere validación de su propio alcance.
 3. Cubrir los comportamientos existentes y los adaptadores opcionales (Fase 3).
 4. Automatizar las verificaciones en CI y formalizar el soporte de Python
    (Fase 4).

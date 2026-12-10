@@ -41,7 +41,7 @@ def _dto(id_, cif, amount, date, obj, cpv=None, tipo="servicios"):
 
 SERV = UmbralConfig(14000.0, 14999.99, 15000.0)
 OBRA = UmbralConfig(38000.0, 39999.99, 40000.0)
-VIGENTE_DESDE = date(2020, 2, 6)
+VIGENTE_DESDE = date(2018, 3, 9)
 
 
 def test_regla_limite_servicios():
@@ -110,7 +110,7 @@ def test_bandas_de_proximidad_respetan_los_limites_exactos():
 
 def test_regla_limite_no_aplica_banda_actual_a_fecha_historica_o_ausente():
     regla = ReglaLimite(SERV, OBRA, VIGENTE_DESDE)
-    anterior = _dto("OLD", "X1", 14500, "2020-02-05", "servicio")
+    anterior = _dto("OLD", "X1", 14500, "2018-03-08", "servicio")
     sin_fecha = _dto("NO-DATE", "X1", 14500, "", "servicio")
 
     assert regla.es_sospechoso(anterior) is False
@@ -281,8 +281,8 @@ def test_acumulado_anual_heuristico_prefiere_valor_estimado_y_expone_base():
 
 def test_reglas_de_acumulacion_no_aplican_referencias_actuales_a_fechas_historicas():
     anteriores = [
-        _dto("OLD-1", "P1", 14500, "2020-02-05", "limpieza"),
-        _dto("OLD-2", "P1", 12300, "2020-02-05", "limpieza"),
+        _dto("OLD-1", "P1", 14500, "2018-03-08", "limpieza"),
+        _dto("OLD-2", "P1", 12300, "2018-03-08", "limpieza"),
     ]
     temporal = ReglaFraccionamientoTemporal(90, SERV, OBRA, VIGENTE_DESDE, 0.6, 4)
     anual = ReglaAnualNatural(SERV, OBRA, VIGENTE_DESDE)

@@ -9,6 +9,8 @@
 - [Plan de actuación actualizado](docs/planes/PLAN_ACTUACION_ACTUALIZADO.md)
 - [Plan de mejoras futuras](docs/planes/PLAN_MEJORAS_FUTURAS.md)
 - [Plan de arquitectura hexagonal, DDD y tests](docs/planes/PLAN_ARQUITECTURA_TESTS_DDD.md)
+- [Informe de verificación jurídica y técnica (decisiones de implementación aprobadas)](docs/validacion/INFORME_VERIFICACION_JURIDICA.md)
+- [Informe de verificación 2025](docs/validacion/INFORME_VERIFICACION_2025.md)
 - [Estructura completa del proyecto](docs/arquitectura/ESTRUCTURA_COMPLETA.md)
 
 ### Estructura del Proyecto
@@ -23,11 +25,14 @@ AuditPy/
 ├── docs/
 │   ├── arquitectura/
 │   │   └── ESTRUCTURA_COMPLETA.md
-│   └── planes/
-│       ├── ESPECIFICACION_PLAN_MEJORAS.md
-│       ├── PLAN_ACTUACION_ACTUALIZADO.md
-│       ├── PLAN_ARQUITECTURA_TESTS_DDD.md
-│       └── PLAN_MEJORAS_FUTURAS.md
+│   ├── planes/
+│   │   ├── ESPECIFICACION_PLAN_MEJORAS.md
+│   │   ├── PLAN_ACTUACION_ACTUALIZADO.md
+│   │   ├── PLAN_ARQUITECTURA_TESTS_DDD.md
+│   │   └── PLAN_MEJORAS_FUTURAS.md
+│   └── validacion/
+│       ├── INFORME_VERIFICACION_2025.md
+│       └── INFORME_VERIFICACION_JURIDICA.md
 ├── data/                       # Fuentes y caché PLACSP
 ├── reports/                    # Informes generados
 ├── src/
@@ -101,13 +106,19 @@ Los códigos 3.1 y 3.2 identifican subreglas del indicador de riesgo de
 fraccionamiento; no son las reglas históricas de alerta de contratos menores.
 
 La configuración separa `umbral_legal.lcsp` de `indicadores_heuristicos`.
-Como referencia general LCSP desde el 2020-02-06, se usan comparaciones
+Como referencia general LCSP desde el 2018-03-09, se usan comparaciones
 estrictas (`<`) de valor estimado sin IVA: 15.000 EUR para suministros/servicios
 y 40.000 EUR para obras. Para la regla `importe_bajo_umbral` solo se compara
 `EstimatedOverallContractAmount`; no se sustituye por precio adjudicado ni por
 importe bruto. Si falta valor estimado, la comparación legal queda no evaluable.
-La aplicación de esos importes a cada entidad y la semántica fiscal del campo
-de origen requieren verificación; esto no constituye validación jurídica.
+La revisión experta confirmó la aplicabilidad a las entidades configuradas; no
+se presume para otras entidades. La semántica fiscal concreta del dato
+publicado no se puede verificar solo por el nombre del campo.
+
+Los indicadores incluyen `ResultCode` 1, 2, 8 y 9 conservando el código
+individual; esto no declara equivalencia jurídica entre sus etapas. Los
+códigos ausentes o no reconocidos se conservan como no evaluables. AuditPy no
+comprueba la versión CODICE declarada por cada anuncio.
 
 Las bandas 14.000–14.999,99 EUR y 38.000–39.999,99 EUR son alertas
 heurísticas configurables, no límites legales. Por separado,

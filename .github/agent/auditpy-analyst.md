@@ -41,7 +41,8 @@ AuditPy es un sistema DDD + Hexagonal para analizar datos de contratación públ
 
 ### Configuración (config/config.yaml)
 - CIFs del órgano (multiayuntamiento)
-- Umbrales LCSP art.118 desde 2020-02-06 (estricto `<`): 15.000€ servicios, 40.000€ obras
+- Umbrales LCSP art.118 desde 2018-03-09 (estricto `<`): 15.000€ servicios, 40.000€ obras
+- Indicadores actuales incluyen `ResultCode` 1, 2, 8 y 9 conservando el código original; no afirmar equivalencia jurídica. Códigos ausentes/no reconocidos: NO EVALUABLE; la versión CODICE por anuncio no está comprobada.
 - Parámetros heurísticos: dias_ventana, similitud_objeto_minima, prefijo_cpv, concentracion
 
 ## Principios de Trabajo

@@ -74,8 +74,19 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser_args = argparse.ArgumentParser(add_help=False)
     parser_args.add_argument('--placsp-year', type=int, help='Año para descargar y procesar PLACSP (ej. 2025)')
     parser_args.add_argument('--all-year', type=int, help='Alias de --placsp-year')
-    parser_args.add_argument('--dry-run', action='store_true', help='Modo validación: ejecuta sin exportar/sobrescribir informes')
-    parser_args.add_argument('--incremental', action='store_true', help='Modo incremental: reutiliza caché de extracción cuando sea posible')
+    parser_args.add_argument(
+        '--dry-run',
+        action='store_true',
+        help=(
+            'Omite los informes finales; PLACSP puede actualizar descargas, '
+            'caché, manifiestos y resumen de ejecución'
+        ),
+    )
+    parser_args.add_argument(
+        '--incremental',
+        action='store_true',
+        help='Obsoleta: se acepta por compatibilidad, pero no omite el reprocesamiento',
+    )
     parser_args.add_argument('--limpiar-cache', action='store_true', help='Limpia la caché persistente de contratos extraídos')
     parsed, _ = parser_args.parse_known_args(argv)
     return parsed
@@ -95,6 +106,12 @@ def run_application(
     placsp_year = options.placsp_year or options.all_year
     dry_run = options.dry_run
     limpiar_cache = options.limpiar_cache
+
+    if getattr(options, "incremental", False):
+        logger.warning(
+            "--incremental está obsoleta y no cambia el procesamiento; "
+            "se reprocesarán todos los archivos disponibles."
+        )
 
     if limpiar_cache:
         try:
@@ -181,10 +198,16 @@ def run_application(
                             config,
                             f"auditoria_{placsp_year}_contratos.csv",
                         )
-                    logger.warning(
-                        "No hay contratos elegibles para %s; se generan salidas vacías y resumen.",
-                        placsp_year,
-                    )
+                    if dry_run:
+                        logger.warning(
+                            "No hay contratos elegibles para %s; se omiten los informes finales.",
+                            placsp_year,
+                        )
+                    else:
+                        logger.warning(
+                            "No hay contratos elegibles para %s; se generan salidas vacías y resumen.",
+                            placsp_year,
+                        )
             except Exception as e:
                 logger.error(f"El pipeline PLACSP falló: {e}")
                 return 1

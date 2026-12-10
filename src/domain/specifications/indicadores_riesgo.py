@@ -7,10 +7,12 @@ from typing import Iterable, Optional, Sequence
 
 from ..entities.contrato import Contrato
 from ..valueobjects.cif import CIF
+from ..valueobjects.estado_adjudicacion import (
+    CODIGOS_RESULTADO_ADJUDICACION,
+    CODIGOS_RESULTADO_RECONOCIDOS,
+)
 from ..valueobjects.normalizador_texto import NormalizadorTexto
 from ..valueobjects.version_expediente import VersionExpediente
-
-_RESULTADOS_ADJUDICACION = {"1", "2", "8", "9"}
 
 
 def _fecha(value: str) -> Optional[date]:
@@ -223,15 +225,28 @@ class EvaluadorIndicadoresRiesgo:
                 f"Registros sin identificador de órgano válido: {unknown_authorities}; "
                 "se conservan para revisión y no participan en agrupaciones por órgano.",
             ))
-        unknown_statuses = sum(
-            not contrato.estado_adjudicacion for contrato in contratos
+        missing_statuses = sum(
+            not (contrato.estado_adjudicacion or "").strip()
+            for contrato in contratos
         )
-        if unknown_statuses:
+        unknown_statuses: dict[str, int] = {}
+        for contrato in contratos:
+            status = (contrato.estado_adjudicacion or "").strip()
+            if status and status not in CODIGOS_RESULTADO_RECONOCIDOS:
+                unknown_statuses[status] = unknown_statuses.get(status, 0) + 1
+        if missing_statuses or unknown_statuses:
+            unknown_codes = ", ".join(
+                f"{code}: {count}"
+                for code, count in sorted(unknown_statuses.items())
+            ) or "ninguno"
             indicadores.append(self._no_evaluable(
                 "estado_adjudicacion",
-                "No evaluable para registros sin código de resultado de adjudicación.",
-                f"Registros sin estado: {unknown_statuses}; se excluyen de los cálculos de concentración, "
-                "umbral y agrupación.",
+                "No evaluable para registros sin código o con resultado no reconocido.",
+                f"Registros sin estado: {missing_statuses}; "
+                f"registros con códigos no reconocidos: "
+                f"{sum(unknown_statuses.values())} ({unknown_codes}). "
+                "Se conservan para revisión y no participan en reglas que requieren "
+                "un estado de adjudicación reconocido.",
             ))
         indicadores.append(self._no_evaluable(
             "pagos_ejecucion",
@@ -256,8 +271,11 @@ class EvaluadorIndicadoresRiesgo:
         return list(unicos.values())
 
     @staticmethod
-    def _adjudicado(contrato: Contrato) -> bool:
-        return contrato.estado_adjudicacion in _RESULTADOS_ADJUDICACION
+    def _estado_incluido_en_indicadores(contrato: Contrato) -> bool:
+        return (
+            (contrato.estado_adjudicacion or "").strip()
+            in CODIGOS_RESULTADO_ADJUDICACION
+        )
 
     def _evaluar_fraccionamiento(
         self, contratos: list[Contrato]
@@ -268,7 +286,7 @@ class EvaluadorIndicadoresRiesgo:
         estimated_below_threshold = 0
         approximate_below_threshold = 0
         for contract in contratos:
-            if not self._adjudicado(contract):
+            if not self._estado_incluido_en_indicadores(contract):
                 continue
             award_date = _fecha(contract.fecha_adjudicacion)
             category = _categoria(contract.categoria_contrato)
@@ -504,7 +522,7 @@ class EvaluadorIndicadoresRiesgo:
             fecha = _fecha(contrato.fecha_adjudicacion)
             category = _categoria(contrato.categoria_contrato)
             if (
-                not self._adjudicado(contrato)
+                not self._estado_incluido_en_indicadores(contrato)
                 or not _organo_identificado(contrato)
                 or not fecha
                 or not category
@@ -676,7 +694,7 @@ class EvaluadorIndicadoresRiesgo:
         no_category = 0
         evaluated_count = 0
         for contract in contratos:
-            if not self._adjudicado(contract):
+            if not self._estado_incluido_en_indicadores(contract):
                 continue
             if not _organo_identificado(contract):
                 missing_authority += 1
@@ -891,7 +909,11 @@ class EvaluadorIndicadoresRiesgo:
                 "codigo_procedimiento",
                 lambda c: c.estado_procedimiento == "reconocido",
             ),
-            ("estado_adjudicacion", lambda c: bool(c.estado_adjudicacion)),
+            (
+                "estado_adjudicacion",
+                lambda c: (c.estado_adjudicacion or "").strip()
+                in CODIGOS_RESULTADO_RECONOCIDOS,
+            ),
         )
         for contract in contratos:
             missing = [name for name, check in fields if not check(contract)]
@@ -941,7 +963,7 @@ class EvaluadorIndicadoresRiesgo:
             "periodo_planificado": 0,
         }
         for contract in contratos:
-            if not self._adjudicado(contract):
+            if not self._estado_incluido_en_indicadores(contract):
                 continue
             if not _organo_identificado(contract):
                 continue

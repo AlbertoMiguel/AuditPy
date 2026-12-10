@@ -1,7 +1,7 @@
 # Plan de Actuación Actualizado - AuditPy
 
 Basado en la revisión de `ESPECIFICACION_PLAN_MEJORAS.md`, código fuente,
-[`INFORME_VERIFICACION_2025.md`](../../reports/INFORME_VERIFICACION_2025.md) y
+[`INFORME_VERIFICACION_2025.md`](../validacion/INFORME_VERIFICACION_2025.md) y
 configuración actual.
 
 ---
@@ -10,11 +10,11 @@ configuración actual.
 
 | Fase | Estado | Comentario |
 |------|--------|------------|
-| **Fase 0** | Parcial (técnica completada) | Revisión jurídica de umbrales/estados pendiente |
+| **Fase 0** | Parcial (técnica completada) | Umbrales y conjunto operativo de estados aprobados/documentados; versión CODICE por anuncio y validación jurídica formal siguen sin confirmarse |
 | **Fase 1** | **Completa** | Importes modelados, Decimal, extracción TenderResult, fallback documentado |
 | **Fase 2** | **Completa** | Mapeo CPV 2008 versionado integrado en los parsers; conflictos quedan desconocidos |
 | **Fase 3** | Parcial | Historial de adjudicaciones y trazabilidad implementados; tratamiento jurídico de anulaciones/modificaciones pendiente |
-| **Fase 4** | Parcial (técnica completada) | Configuración y lógica separadas; pruebas de límites e integración completadas. Falta validación jurídica de umbrales |
+| **Fase 4** | Parcial (técnica completada) | Configuración y lógica separadas; umbrales configurados desde 2018-03-09 según aprobación; semántica fiscal de datos publicados sigue limitada |
 | **Fase 5** | **Completa** | Historial en alertas/indicadores + verificación Excel automatizada (7 tests) |
 | **Fase 6** | **Completa** | 13 tests de regresión + invariantes + snapshot + integración sin red |
 | **Fase 7** | **Completa** | Benchmark + dry-run + caché + 3 tests operación |
@@ -104,7 +104,8 @@ configuración actual.
 
 ### Fase 0 ✅ → Completar
 - [X] Muestra 7 anuncios reales con valores esperados, nodo fuente, motivo inclusión/exclusión
-- [ ] Validación jurídica firmada: umbrales, estados adjudicación, modificaciones
+- [X] Decisiones de implementación sobre umbrales y estados documentadas y aprobadas por la persona usuaria (09/12/2026); ver `docs/validacion/INFORME_VERIFICACION_JURIDICA.md`.
+- [ ] Validación jurídica formal firmada para interpretaciones legales definitivas y tratamiento de modificaciones/anulaciones.
 - [X] Documentar decisiones técnicas y criterios verificables en `ESPECIFICACION_PLAN_MEJORAS.md`
 
 ### Fase 1 ✅ **COMPLETA**

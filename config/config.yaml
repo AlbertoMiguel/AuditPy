@@ -12,11 +12,12 @@ organo_contratacion:
     - "A80453863"   # EMGIASA
 
 
-# Referencia general LCSP para contratos menores. Aplicación configurada desde
-# el 2020-02-06; base: valor estimado sin IVA. No es una conclusión jurídica.
+# Referencia general LCSP para contratos menores. Los umbrales configurados
+# aplican desde la entrada en vigor de la LCSP; base: valor estimado sin IVA.
+# No es una calificación jurídica de cada contrato.
 umbral_legal:
   lcsp:
-    vigente_desde: "2020-02-06"
+    vigente_desde: "2018-03-09"
     base_importe: "valor_estimado_sin_iva"
     suministros_servicios_eur: 15000.00
     obras_eur: 40000.00
@@ -81,8 +82,6 @@ descarga:
   factor_backoff: 2.0
   # Timeout por lectura de socket (segundos)
   timeout_seg: 60
-  # Activar modo incremental (salta meses cuyo ZIP y manifest no han cambiado)
-  modo_incremental: true
   # Directorio de caché persistente para contratos extraídos
   cache_persistente: "./data/cache_contratos"
 
