@@ -2,7 +2,8 @@
 
 **Revisado:** 9 de diciembre de 2026
 
-**Estado:** propuesta; fases 1, 2 y 3 completadas, fases restantes no iniciadas.
+**Estado:** fases 1–3 completadas; Fase 4 configurada y pendiente de su primera
+ejecución en CI; fases restantes no iniciadas.
 
 ## Objetivo
 
@@ -33,10 +34,9 @@ CLI.
   SQLite, pero no están conectados al flujo principal de `src/main.py`. El
   contrato de tipos del módulo SQLite aún debe verificarse antes de considerarlo
   una opción soportada.
-- La última ejecución completa disponible pasó 152 tests. Su reporte de
-  cobertura indicó cobertura parcial del pipeline y ninguna ejecución de los
-  módulos JSON y SQLite; las cifras deben usarse como diagnóstico, no como
-  objetivo global automático.
+- La última ejecución local completa pasó 171 tests en Python 3.14. La matriz
+  CI de Python 3.10–3.14 queda configurada en la Fase 4; aún falta su primera
+  ejecución remota para confirmar todos los intérpretes.
 - Las decisiones de umbrales, estados e importes para el alcance configurado
   se aprobaron tras revisión experta; permanecen sin confirmar la lista CODICE
   por anuncio, el estado del XML local y el historial de anulaciones/modificaciones.
@@ -144,23 +144,26 @@ explícitos en el [informe de verificación jurídica](../validacion/INFORME_VER
 
 **Prioridad:** media.
 
-**Estado:** pendiente.
+**Estado:** configurada; pendiente primera ejecución en GitHub Actions.
 
-- [ ] Definir las versiones de Python que el proyecto se compromete a soportar
-  y probarlas en la integración continua.
-- [ ] Configurar CI para instalar dependencias y ejecutar `python -m pytest -q`,
+- [x] Definir Python 3.10–3.14 como rango de soporte y configurar su matriz de
+  pruebas en la integración continua.
+- [x] Configurar CI para instalar dependencias y ejecutar `python -m pytest -q`,
   incluidos los tests de arquitectura.
-- [ ] Separar dependencias de ejecución y desarrollo cuando se defina el
-  formato de empaquetado; no añadir herramientas de calidad sin reglas
+- [x] Separar dependencias de ejecución (`requirements.txt`) y desarrollo
+  (`requirements-dev.txt`); no añadir herramientas de calidad sin reglas
   acordadas.
-- [ ] Confirmar que la documentación de instalación coincide con la
+- [x] Confirmar que la documentación de instalación coincide con la
   configuración real de CI.
 
 **Criterios de aceptación**
 
-- [ ] La CI valida en cada cambio la suite y las reglas de arquitectura.
-- [ ] El rango de Python declarado está probado y documentado.
-- [ ] Las dependencias opcionales de desarrollo no se instalan como
+- [x] La CI queda configurada para validar en cada cambio la suite y las reglas
+  de arquitectura.
+- [ ] El rango de Python declarado está documentado y probado en CI. La primera
+  ejecución remota aún está pendiente; localmente solo está disponible Python
+  3.14.
+- [x] Las dependencias opcionales de desarrollo no se instalan como
   dependencias de runtime.
 
 ## Fase 5 — Aclarar contratos de datos y utilidades

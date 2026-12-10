@@ -26,7 +26,8 @@ sin cambiar el comportamiento funcional ni hacer una reescritura global.
 - [README](../../README.md) y
   [ESTRUCTURA_COMPLETA.md](../arquitectura/ESTRUCTURA_COMPLETA.md) describen
   elementos que no coinciden completamente con el código actual.
-- `requirements.txt` declara pytest dos veces.
+- Las dependencias de runtime se mantienen en `requirements.txt`; pytest y
+  pytest-cov están en `requirements-dev.txt`.
 
 ## Reglas para ejecutar el plan
 
