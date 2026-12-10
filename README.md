@@ -179,6 +179,17 @@ Para procesar los datos mensuales PLACSP descargados o disponibles en `data/`:
 python -m src.main --placsp-year 2025
 ```
 
+### Adaptadores opcionales
+
+`ExportadorJSON` y `ContratoSQLiteRepository` están disponibles como
+componentes reutilizables, pero no se integran en la CLI ni forman parte de
+las salidas generadas automáticamente. El exportador JSON produce un array
+UTF-8 sin BOM; los importes `Decimal` se escriben como cadenas para conservar
+su precisión y los campos `versiones`/`versiones_usadas` contienen JSON
+serializado como cadena. El repositorio SQLite persiste y reconstruye
+`ContratoDTO`, incluidos importes `Decimal` e historial `VersionExpediente`;
+su ciclo de vida se administra llamando a `cerrar()`.
+
 El proceso genera `auditoria_<año>_contratos.csv`, `alertas_<año>.csv`,
 `alertas.csv`, `indicadores_riesgo_<año>.csv`,
 `visor_revision_<año>.html` y `resumen_auditoria_<año>.json` en `reports/`.

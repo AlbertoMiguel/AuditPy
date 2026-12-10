@@ -2,7 +2,7 @@
 
 **Revisado:** 9 de diciembre de 2026
 
-**Estado:** propuesta; fase 1 completada, resto de fases no iniciadas.
+**Estado:** propuesta; fases 1, 2 y 3 completadas, fases restantes no iniciadas.
 
 ## Objetivo
 
@@ -111,33 +111,33 @@ explícitos en el [informe de verificación jurídica](../validacion/INFORME_VER
 
 **Prioridad:** media-alta.
 
-**Estado:** pendiente.
+**Estado:** completada.
 
-- [ ] Añadir tests deterministas de reintentos y backoff sin depender de la red
+- [x] Añadir tests deterministas de reintentos y backoff sin depender de la red
   ni de esperas reales.
-- [ ] Probar la invalidación de manifiestos, ZIP corruptos, errores de
+- [x] Probar la invalidación de manifiestos, ZIP corruptos, errores de
   extracción y fallos de parseo; comprobar que el resumen conserva el contexto
   del fallo.
-- [ ] Definir y probar el contrato del exportador JSON: contenido, serialización
+- [x] Definir y probar el contrato del exportador JSON: contenido, serialización
   de versiones, codificación y errores de escritura.
-- [ ] Definir y probar el contrato de `ContratoSQLiteRepository`, incluyendo
+- [x] Definir y probar el contrato de `ContratoSQLiteRepository`, incluyendo
   escritura, lectura, limpieza, cierre y reconstrucción del tipo de dato
   esperado.
-- [ ] Corregir y probar las importaciones y tipos del repositorio SQLite: el
-  módulo actualmente importa `ContratoDTO` desde `src.domain.entities.contrato`,
-  donde ese DTO no está definido.
-- [ ] Decidir si JSON y SQLite se integran en la CLI, se documentan como
-  componentes opcionales o se retiran si no tienen consumidores.
-- [ ] Revisar cobertura por comportamiento crítico y ramas de error; fijar
+- [x] Corregir y probar las importaciones y tipos del repositorio SQLite:
+  `ContratoDTO` se importa desde el puerto de aplicación y se reconstruyen
+  importes e historiales tipados.
+- [x] Mantener JSON y SQLite como componentes opcionales documentados; no se
+  integran en la CLI al no tener consumidores en el flujo actual.
+- [x] Revisar cobertura por comportamiento crítico y ramas de error; fijar
   objetivos solo después de acordar qué rutas deben estar cubiertas.
 
 **Criterios de aceptación**
 
-- [ ] Descarga, caché, extracción y procesamiento tienen tests focalizados para
+- [x] Descarga, caché, extracción y procesamiento tienen tests focalizados para
   éxito y fallos relevantes.
-- [ ] Los adaptadores JSON y SQLite tienen contratos de uso y tests, o quedan
+- [x] Los adaptadores JSON y SQLite tienen contratos de uso y tests, o quedan
   explícitamente fuera del producto soportado.
-- [ ] La cobertura no se incrementa con pruebas triviales que no validen
+- [x] La cobertura no se incrementa con pruebas triviales que no validen
   comportamiento observable.
 
 ## Fase 4 — Reproducibilidad en CI y dependencias
