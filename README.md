@@ -180,9 +180,14 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-La integración continua prueba Python 3.10, 3.11, 3.12, 3.13 y 3.14 en cada
-push y pull request. `requirements.txt` contiene dependencias de ejecución;
-`requirements-dev.txt` las incluye y añade pytest y pytest-cov.
+La integración continua prueba Python 3.10, 3.11, 3.12, 3.13 y 3.14 en Linux
+y también ejecuta la suite en Windows con Python 3.14, en cada push y pull
+request. `requirements.txt` contiene dependencias de ejecución;
+`requirements-dev.txt` las incluye y añade pytest, pytest-cov y Ruff.
+
+Un job separado ejecuta `python -m ruff check .` con las reglas definidas en
+`ruff.toml`; el mismo comando puede ejecutarse localmente.
+La suite también exige al menos un 70 % de cobertura de líneas.
 
 La suite incluye `tests/architecture/test_layer_dependencies.py`, que verifica
 estáticamente con AST las dependencias entre capas y no requiere herramientas
