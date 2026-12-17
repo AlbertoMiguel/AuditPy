@@ -6,3 +6,6 @@ select = ["E4", "E7", "E9", "F821", "F822", "F823"]
 [lint.per-file-ignores]
 "scripts/benchmark.py" = ["E402"]
 "scripts/inspect_zip.py" = ["E402"]
+
+[format]
+quote-style = "double"
